@@ -1,0 +1,37 @@
+name: Suggest a chart
+description: Seen a way to draw a family tree that is missing here? Show it.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Please don't attach your family's GEDCOM file or pictures with the names of living people. The lab's invented sample family or made-up names show an idea just as well.
+  - type: textarea
+    id: chart
+    attributes:
+      label: Where can we see it?
+      description: A link, a picture or a quick sketch.
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What does it show about a family?
+      placeholder: For example, how far each generation moved from where it was born.
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it yourself?
+      options:
+        - "No, it's just an idea"
+        - "Maybe, with some help"
+        - "Yes"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Nothing here names real living people without their consent.
+          required: true

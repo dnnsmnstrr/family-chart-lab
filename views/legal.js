@@ -10,7 +10,7 @@ Lab.view({
     legend([]);
     const link = (text, href) => make("a", { href, target: "_blank", rel: "noopener", textContent: text });
     const parts = [
-      ["About this site", ["A private, non-commercial hobby project. It has no advertising and sells nothing. The code is open under the ", link("MIT License", "https://github.com/dnnsmnstrr/family-chart-lab/blob/main/LICENSE"), "."]],
+      ["About this site", ["A private hobby project. It is free to use, has no advertising and sells nothing. The project's page on GitHub has a Buy Me a Coffee link for voluntary support, and nothing here depends on it. The code is open under the ", link("MIT License", "https://github.com/dnnsmnstrr/family-chart-lab/blob/main/LICENSE"), "."]],
       ["Contact", ["Questions, mistakes and requests: ", link("open an issue on GitHub", "https://github.com/dnnsmnstrr/family-chart-lab/issues"), ". Issues are public, so leave out private details."]],
       ["Your family tree file", ["A file you open is read in your browser. It is not uploaded, and it is gone when you close or reload the page. Family trees name living people, so take care with screenshots and with who can see your screen."]],
       ["What your browser keeps", ["The page remembers your settings and the charts you add in your browser's own storage. That includes the chart you last looked at and the file's internal number for a person shown, but no names or dates. Nobody else can read it, and clearing the site data in your browser removes it. The site sets no cookies and counts no visits."]],
