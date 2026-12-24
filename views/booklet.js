@@ -49,9 +49,15 @@ Lab.view({
     if (season?.season) story.push(P(`It was ${Math.abs(season.off) < 0.5 ? `an ordinary ${season.season}` : `a ${season.off < 0 ? "cold" : "warm"} ${season.season}, about ${Math.abs(season.off).toFixed(1)} degrees ${season.off < 0 ? "colder" : "warmer"} than in the 20th century`}.`));
     if (p.siblings.length) { const older = p.siblings.filter((q) => q.born && p.born && q.born < p.born).length; story.push(P(`${count(p.siblings.length, "brother or sister is", "brothers and sisters are")} known${older ? `, ${older} of them older` : ""}.`)); }
     story.push(...take("Birth"), ...take("Baptism"));
+    // the way through life: birth first, then what has a year, death last. A place without a year is named apart, not put in the row
+    const ORDER = ["Birth", "Baptism", "Home", "Event", "Marriage", "Death"], fixed = (e) => (["Birth", "Baptism"].includes(e.type) ? -1 : e.type === "Death" ? 1 : 0);
+    const seenAt = [...p.events, ...p.families.filter((f) => f.partners.every((q) => !q.living)).map((f) => f.marriage).filter(Boolean)].filter((e) => e.place?.lat != null && e.type !== "Burial");
     const stops = [];
-    for (const e of d3.sort([...p.events, ...p.families.map((f) => f.marriage).filter(Boolean)].filter((e) => e.place?.lat != null), (e) => e.year ?? (e.type === "Birth" ? 0 : 9999))) if (stops.at(-1)?.name !== e.place.name) stops.push(e.place);
-    if (stops.length) story.push(H(stops.length > 1 ? "The places" : "The place"), chart(stops), P(stops.length > 1 ? `Seen in ${stops.map((s) => s.name).join(", then ")}.` : `Everything known happened in ${stops[0].name}.`));
+    for (const e of d3.sort(seenAt.filter((e) => e.year || fixed(e)), fixed, (e) => e.year ?? 0, (e) => e.month ?? 0, (e) => e.day ?? 0, (e) => ORDER.indexOf(e.type))) if (stops.at(-1)?.name !== e.place.name) stops.push(e.place);
+    const undated = seenAt.map((e) => e.place).filter((s, i, all) => !stops.some((o) => o.name === s.name) && all.findIndex((o) => o.name === s.name) === i), names = (list) => and(list.map((s) => s.name));
+    if (stops.length + undated.length) story.push(H(stops.length + undated.length > 1 ? "The places" : "The place"), chart(stops, undated),
+      stops.length ? P(stops.length > 1 ? `In order: ${stops.map((s) => s.name).join(", then ")}.` : undated.length ? `${stops[0].name} is the only place with a date.` : `Everything known happened in ${stops[0].name}.`) : "",
+      undated.length ? P(stops.length ? "Also lived or seen in " : "Lived or seen in ", ...names(undated), ". The tree doesn't say when.") : "");
     if (p.jobs.length) story.push(H("Work"), ...p.jobs.map((j) => P(j.replace(/[.\s]*$/, "."))));
     for (const f of p.families) {
       const q = f.partners.find((o) => o !== p), m = f.marriage, a = years(m), b = q && !q.living ? years(m, q) : null;
@@ -61,11 +67,11 @@ Lab.view({
       story.push(...take("Marriage"));
       if (f.children.length) story.push(P(`${count(f.children.length, "child is", "children are")} known${f.linkDoubt ? ", though the link is only probable" : ""}:`), people(d3.sort(f.children, (c) => c.born ?? 9999)));
     }
-    const more = d3.sort(p.events.filter((e) => ["Home", "Event"].includes(e.type) && (e.what || e.place || e.year)), (e) => e.year ?? 9999);
+    const more = d3.sort(p.events.filter((e) => ["Home", "Event"].includes(e.type) && (e.what || e.year || (e.place && e.place.lat == null))), (e) => e.year ?? 9999);
     if (more.length) story.push(H("Along the way"), ...more.map((e) => P([e.what || (e.type === "Home" ? "Lived here" : ""), [e.text, e.place?.name].filter(Boolean).join(", ")].filter(Boolean).join(": ") + sure(e) + ".")));
     if (p.death || p.events.some((e) => e.type === "Burial")) {
-      const d = p.death || p.events.find((e) => e.type === "Burial"), n = years(d);
-      story.push(H("Death"), P(d.year || d.place ? `${name} ${p.death ? "died" : "was buried"}${when(d)}${where(d)}${sure(d)}${n > 0 ? `, ${n} years old` : ""}.` : `When ${name} died is not known.`), ...take("Death"), ...take("Burial"));
+      const grave = p.events.find((e) => e.type === "Burial"), d = p.death || grave, n = years(d);
+      story.push(H("Death"), P(d.year || d.place ? `${name} ${p.death ? "died" : "was buried"}${when(d)}${where(d)}${sure(d)}${n > 0 ? `, ${n} years old` : ""}.` : `When ${name} died is not known.`), grave && grave !== d && (grave.year || grave.place) ? P(`The burial was${when(grave)}${where(grave)}${sure(grave)}.`) : "", ...take("Death"), ...take("Burial"));
     }
     if (left.length) story.push(H("Other pages"), ...left.slice(0, 10).map(picture));
     const line = d3.least(tree.paths(focus, p), (w) => w.length);
@@ -110,19 +116,20 @@ Lab.view({
     // pictures change the length of the text
     flow.querySelectorAll("img").forEach((i) => { i.onload = i.onerror = () => turn(at); });
 
-    /* a small map of the places, in the units of map-data.js */
-    function chart(list) {
+    /* a small map of the places, in the units of map-data.js. The line joins the ones in order, a hollow dot has no year */
+    function chart(route, others) {
+      const list = [...route, ...others];
       if (!window.MAPDATA) { Lab.load("map-data.js").then(ctx.redraw, () => {}); return ""; }
       const M = window.MAPDATA, xy = (s) => [s.lon * 1000, -1000 * (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (s.lat * Math.PI) / 360))], pts = list.map(xy);
       const [a, b] = d3.extent(pts, (q) => q[0]), [c, d] = d3.extent(pts, (q) => q[1]), w = Math.max(b - a, (d - c) * 1.6, 3200) * 1.7, h = w / 1.6, k = w / 400;
       const svg = d3.create("svg").attr("viewBox", [(a + b - w) / 2, (c + d - h) / 2, w, h]).attr("class", "plate").attr("role", "img").attr("aria-label", "Map: " + list.map((s) => s.name).join(", "));
       const draw = (d, fill, stroke) => svg.append("path").attr("d", [].concat(d).join("")).attr("fill", fill).attr("stroke", stroke).attr("stroke-width", k * 0.9).attr("stroke-linejoin", "round");
       draw(M.land, css("land"), css("water")); draw(M.states, "none", css("water")); draw(M.rivers, "none", css("water")); draw(M.lakes, css("sea"), "none");
-      svg.append("path").attr("d", "M" + pts.join("L")).attr("fill", "none").attr("stroke", css("b0")).attr("stroke-width", k * 2.2).attr("stroke-dasharray", `${k * 6} ${k * 4}`);
+      svg.append("path").attr("d", route.length > 1 ? "M" + pts.slice(0, route.length).join("L") : null).attr("fill", "none").attr("stroke", css("b0")).attr("stroke-width", k * 2.2).attr("stroke-dasharray", `${k * 6} ${k * 4}`);
       const used = [];
       list.forEach((s, i) => {
         const [x, y] = pts[i], right = x < (a + b) / 2 + w * 0.12;
-        svg.append("circle").attr("cx", x).attr("cy", y).attr("r", k * 4.5).attr("fill", css("b0")).attr("stroke", css("land")).attr("stroke-width", k * 1.5);
+        svg.append("circle").attr("cx", x).attr("cy", y).attr("r", k * (i < route.length ? 4.5 : 3.8)).attr("fill", css(i < route.length ? "b0" : "land")).attr("stroke", css(i < route.length ? "land" : "b0")).attr("stroke-width", k * 1.5);
         if (used.some(([u, v, r]) => r === right && Math.abs(v - y) < k * 14 && Math.abs(u - x) < k * 90)) return;
         used.push([x, y, right]);
         svg.append("text").attr("x", x + (right ? 9 : -9) * k).attr("y", y + k * 4.5).attr("text-anchor", right ? "start" : "end").attr("font-size", k * 13.5).attr("font-weight", 600).attr("paint-order", "stroke").attr("stroke", css("land")).attr("stroke-width", k * 3.5).text(s.name);
