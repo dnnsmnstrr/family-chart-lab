@@ -45,6 +45,7 @@ Lab.view({
 | `hover(marks, text, person)` | adds tooltip, click and keyboard to a D3 selection. `text(d)` gives a person or a list of lines; `person(d)` gives who opens in the side panel |
 | `select(person)`, `setFocus(person)` | open the side panel, or show another person's family |
 | `openScan(scan, list)` | open a saved page in the viewer; `list` is what the arrows step through |
+| `settle(simulation, ticks, done)` | runs a D3 force simulation and then calls `done`, where the drawing belongs. A long one shows its progress. Leave people out above about 3,000 and say so |
 | `make(tag, properties, ...children)` | an HTML element, for charts made of text and pictures |
 | `headline(events)` | a few words for an event, such as "Joris Halvorsen marries Femke Brinkhus" |
 | `notes` | the research notes, or null for an opened file: `{ updated, searched, leads, ends }`, with people as ids for `tree.get` |

@@ -60,6 +60,22 @@
   }
   const untip = () => { $("tip").hidden = true; };
 
+  /* ---------- while the reader waits ---------- */
+  const later = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
+  // until the browser has shown the page as it is now. A hidden tab never does, so there is a limit
+  const painted = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok))), later(120)]);
+  let loading = 0;
+  /* covers the chart with what is going on. part is how much is done, from 0 to 1, or nothing when that is not known */
+  function busy(text, part = null) {
+    const b = $("busy"), bar = $("done");
+    if (b.hidden) b.style.top = $("stage").hidden ? "0" : $("stage").offsetTop + "px";
+    b.hidden = false;
+    if ($("doing").textContent !== text) $("doing").textContent = text;
+    bar.classList.toggle("on", part !== null);
+    bar.style.transform = `scaleX(${part ?? 0})`;
+  }
+  const ready = () => { if (!loading) $("busy").hidden = true; };
+
   /* ---------- what a chart gets ---------- */
   function context() {
     const el = $("stage"), col = colours(), used = { key: col.key };
@@ -71,6 +87,19 @@
       // the research notes belong to the family that came with the page
       notes: tree === home ? notes : null,
       redraw: draw,
+      /* lets a d3 simulation find its places, then calls done. A long one shows how far it is and leaves the page usable */
+      settle(sim, ticks, done) {
+        const mine = turn;
+        let at = 0;
+        const some = (ms) => { const end = performance.now() + ms; while (at < ticks && performance.now() < end) { sim.tick(); at++; } return at >= ticks; };
+        const finish = () => { try { done(); mark(); } catch (e) { console.error(e); fail(e, BROKEN); } };
+        sim.stop();
+        if (some(200)) return done();
+        ctx._waiting = true;
+        const step = () => { if (mine !== turn) return; if (some(30)) { ready(); finish(); } else { if (!loading) busy("Finding a place for everybody", at / ticks); setTimeout(step); } };
+        busy("Finding a place for everybody", at / ticks);
+        setTimeout(step);
+      },
       setOption(k, v) { (settings[view.id] ??= {})[k] = v; store.set("options", settings); draw(); },
       /* tooltip, click and keyboard on marks. text(d) gives a person or a list of lines, person(d) who opens on a click */
       hover(marks, text = (d) => d, person = (d) => (d?.name && d?.parents ? d : null)) {
@@ -116,8 +145,17 @@
     $("stage").replaceChildren(make("div", { className: "msg" }, make("p", { textContent: where }), make("pre", { textContent: String(e?.stack || e).slice(0, 900) })));
   }
 
+  const BROKEN = "This chart stopped with an error. The other charts still work.";
+  let turn = 0;
+  /* a large tree can keep the browser busy, so the reader is told first */
   function draw() {
-    if (!view || !tree) return;
+    if (!view || !tree || loading) return; // a file being opened draws once it is there
+    const mine = ++turn;
+    if (tree.people.length < 2000) return drawNow();
+    busy("Drawing the chart");
+    painted().then(() => { if (mine === turn) drawNow(); });
+  }
+  function drawNow() {
     untip();
     try { cleanup?.(); } catch { /* a chart's own clean-up */ }
     cleanup = null;
@@ -131,6 +169,7 @@
       if (!known) opt[k] = o.value;
     }
     controls();
+    size = $("stage").clientWidth + "x" + $("stage").clientHeight; // drawn for this size, see the observer below
     const ctx = context();
     try {
       const done = view.draw(ctx);
@@ -138,7 +177,8 @@
       $("key").replaceChildren(...ctx._used.key.map(([c, t]) => { const i = make("i"); i.style.background = c; if (c === "transparent") i.style.boxShadow = "inset 0 0 0 1px currentColor"; return make("span", {}, i, t); }));
       mark();
       $("stage").scrollTop = scrolled;
-    } catch (e) { console.error(e); fail(e, "This chart stopped with an error. The other charts still work."); }
+    } catch (e) { console.error(e); fail(e, BROKEN); }
+    if (!ctx._waiting) ready();
   }
 
   let shownFor = null;
@@ -425,13 +465,33 @@
     $("hint").textContent = HOST.hint || ""; $("hint").hidden = t !== home || !HOST.hint;
     chosen = null; $("side").hidden = true;
     const same = focus && t.people.find((p) => p.name === focus.name && p.born === focus.born);
-    const start = (t === home && (t.get(store.get("focus", "")) || t.get(first))) || same || d3.greatest(t.people, (p) => t.ancestors(p).length);
+    const start = (t === home && (t.get(store.get("focus", "")) || t.get(first))) || same || t.deepest();
     setFocus(start);
   }
   async function openFile(f) {
-    try { use(Gedcom.read(await f.text())); $("open").textContent = "Showing " + f.name; if (editing) location.hash = [...views.keys()][0]; }
-    catch (e) { $("open").textContent = "Open file"; if (editing) say(e.message); else { fail(e.message, "That file could not be opened."); } }
+    const mine = ++openFile.n;
+    let error;
+    loading = mine;
+    try {
+      busy("Reading " + f.name, 0);
+      const text = await f.text(), work = Gedcom.reading(text);
+      for (let step; ; ) {
+        const end = performance.now() + 30;
+        do step = work.next(); while (!step.done && performance.now() < end);
+        if (step.done) { busy("Working out the family lines"); await painted(); }
+        if (mine !== openFile.n) return; // another file was opened meanwhile
+        if (step.done) { use(step.value); break; }
+        busy(`Reading ${f.name}, ${Math.round(step.value * 100)}%`, step.value);
+        await later();
+      }
+      $("open").textContent = "Showing " + f.name;
+    } catch (e) { error = e; if (mine !== openFile.n) return; }
+    loading = 0;
+    if (error) { ready(); if (editing) say(error.message); else { turn++; fail(error.message, "That file could not be opened."); } }
+    else if (editing) location.hash = [...views.keys()][0];
+    else draw();
   }
+  openFile.n = 0;
   $("open").onclick = () => $("file").click();
   $("file").onchange = () => { if ($("file").files[0]) openFile($("file").files[0]); $("file").value = ""; };
   addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("drop"); } });
@@ -441,6 +501,7 @@
   /* ---------- start ---------- */
   const load = (src) => new Promise((ok, no) => { const s = make("script", { src, onload: ok, onerror: () => no(new Error("Could not load " + src)) }); document.head.append(s); });
   async function start(files) {
+    files = [...files, ...(HOST.also || [])];
     first = HOST.start || "";
     try {
       const get = (file, how, or) => fetch(file).then((r) => (r.ok ? r[how]() : or)).catch(() => or);

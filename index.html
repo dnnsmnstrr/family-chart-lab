@@ -54,6 +54,12 @@ main{grid-area:main;display:flex;flex-direction:column;position:relative}
 #stage{flex:1;min-height:0;position:relative;overflow:auto;margin-inline:calc(var(--pad) - 16px)}#stage.bleed{margin-inline:0;--in:var(--pad)}#stage>svg{display:block}
 #stage svg text{fill:var(--ink);font-family:inherit}#stage .hit{cursor:pointer}#stage .hit:focus{outline:none}#stage .hit:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 #stage .chosen{stroke:var(--ink);stroke-width:2.5px;stroke-dasharray:none;vector-effect:non-scaling-stroke}
+/* these move by transform and opacity alone, so they keep moving while the page is busy. Short waits show nothing */
+#busy{position:absolute;inset:0;z-index:10;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;animation:appear .2s .15s both}
+#doing{font-size:17px;font-weight:600;max-width:40ch;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.track{position:relative;width:min(320px,70vw);height:8px;border-radius:4px;background:var(--grid);overflow:hidden}.track i{position:absolute;inset:0;background:var(--b0);transform:scaleX(0);transform-origin:0 0}.track b{position:absolute;inset:0;width:35%;border-radius:4px;background:linear-gradient(90deg,transparent,var(--b0),transparent);animation:along 1.3s linear infinite}.track i.on+b{background:linear-gradient(90deg,transparent,#fff9,transparent)}
+@keyframes along{from{transform:translateX(-100%)}to{transform:translateX(290%)}}@keyframes appear{from{opacity:0}to{opacity:1}}@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.track b{width:100%;animation:pulse 2s infinite}}
 .fit{position:absolute;right:var(--in);bottom:16px;z-index:3}
 .msg{padding:16px;max-width:62ch}.msg pre{white-space:pre-wrap;background:var(--panel);padding:12px;border-radius:8px;font-size:13px}
 aside{grid-area:side;width:320px;border-left:1px solid var(--line);overflow:auto;padding:18px 24px 24px}
@@ -107,7 +113,7 @@ aside{top:auto;left:0;width:auto;max-height:58dvh;padding:16px var(--pad) 24px;b
 <button class="btn" id="open" title="Open a GEDCOM file">Open file</button><input type="file" id="file" hidden></header>
 <nav id="nav" aria-label="Charts"></nav>
 <main id="main"><p id="hint" hidden></p><div id="head"><h2 id="title">Loading the tree</h2><p id="about"></p></div><div id="bar"><div id="opts"></div><div id="key"></div></div>
-<div id="stage"></div>
+<div id="stage"></div><div id="busy" role="status" hidden><p id="doing"></p><div class="track" aria-hidden="true"><i id="done"></i><b></b></div></div>
 <div id="editor" hidden><p id="how">Paste a chart here and run it, or start from one that exists. Seen something you like? Copy the brief, give it to Claude with a link or a picture of the chart, and paste back what you get.</p><p id="else"></p><textarea id="code" spellcheck="false" aria-label="Chart code"></textarea>
 <div class="row"><button class="btn main" id="run">Run and save</button><button class="btn" id="brief">Copy brief</button><button class="btn" id="copy">Copy code</button><button class="btn" id="del">Delete this chart</button><select id="from" aria-label="Start from"></select><span id="said" role="status"></span></div></div></main>
 <aside id="side" hidden aria-label="Selected person"></aside><dialog id="scan" aria-label="Scan"></dialog><div id="tip" hidden></div>

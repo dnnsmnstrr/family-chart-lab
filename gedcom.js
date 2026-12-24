@@ -13,10 +13,13 @@
     q: "Probable, not proven",
   };
 
-  function records(text) {
-    const out = [], stack = [];
-    for (const line of text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/)) {
-      const m = /^\s*(\d+) +(?:(@[^@]+@) +)?(\S+)(?: (.*))?$/.exec(line);
+  // reading a large file takes seconds, so the work stops now and then to say how far it is (0 to 1)
+  function* records(text) {
+    const out = [], stack = [], LINE = /[^\r\n]+/g;
+    text = text.replace(/^\uFEFF/, "");
+    for (let found, n = 1; (found = LINE.exec(text)); n++) {
+      if (n % 1000 === 0) yield 0.6 * (LINE.lastIndex / text.length);
+      const line = found[0], m = /^\s*(\d+) +(?:(@[^@]+@) +)?(\S+)(?: (.*))?$/.exec(line);
       if (!m) continue;
       const level = +m[1], node = { id: m[2] || "", t: m[3], v: m[4] || "", c: [] };
       stack.length = Math.min(stack.length, level);
@@ -55,8 +58,8 @@
     return { name: parts[0], full: parts.join(", "), lat: ok ? lat : null, lon: ok ? lon : null };
   }
 
-  function read(text) {
-    const recs = records(text), people = new Map(), families = new Map();
+  function* reading(text) {
+    const recs = yield* records(text), people = new Map(), families = new Map();
     const titles = new Map(recs.filter((r) => r.t === "SOUR").map((r) => [r.id, val(r, "TITL")]));
     const pictures = new Map(recs.filter((r) => r.t === "OBJE").map((r) => { const f = one(r, "FILE"); return [r.id, { file: f?.v || "", title: (f && val(f, "TITL")) || val(r, "TITL") }]; }));
     const cites = (n) => all(n, "SOUR").map((s) => {
@@ -75,7 +78,9 @@
       return { type, ...date(val(n, "DATE")), place: place(one(n, "PLAC")), what: /^Y$/.test(n.v) ? "" : n.v, sources: c, proof: why ? "q" : level(c), doubt: why || "" };
     };
 
+    let n = 0;
     for (const r of recs) {
+      if (++n % 200 === 0) yield 0.6 + 0.3 * (n / recs.length);
       if (r.t !== "INDI") continue;
       const nm = one(r, "NAME"), m = /^(.*?)\s*\/(.*?)\/\s*(.*)$/.exec(nm?.v || "");
       const given = (m ? m[1] + " " + m[3] : nm?.v || "").trim().replace(/\S+/g, (w) => (w.length > 2 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w));
@@ -103,7 +108,9 @@
       p.years = p.living ? "born " + p.born : p.born || p.died ? (p.born ?? "?") + "\u2013" + (p.died ?? (p.death ? "?" : "")) : "";
       people.set(p.id, p);
     }
+    n = 0;
     for (const r of recs) {
+      if (++n % 200 === 0) yield 0.9 + 0.08 * (n / recs.length);
       if (r.t !== "FAM") continue;
       const get = (t) => all(r, t).map((n) => people.get(n.v.replace(/@/g, ""))).filter(Boolean);
       const partners = [...get("HUSB"), ...get("WIFE")], children = get("CHIL"), marr = one(r, "MARR"), notes = all(r, "NOTE").map((n) => n.v);
@@ -131,6 +138,11 @@
     if (!people.size) throw new Error("This file has no people in it. Choose a GEDCOM file, which usually ends in .ged.");
     return new Tree(people, families);
   }
+  /* the same in one go */
+  function read(text) {
+    const work = reading(text);
+    for (;;) { const step = work.next(); if (step.done) return step.value; }
+  }
 
   class Tree {
     constructor(people, families) { this.byId = people; this.people = [...people.values()]; this.families = [...families.values()]; }
@@ -147,6 +159,22 @@
       const seen = new Map([[person, 0]]);
       for (const [p, gen] of seen) if (gen + 1 < depth) for (const q of p.parents) if (!seen.has(q)) seen.set(q, gen + 1);
       return [...seen].map(([p, gen]) => ({ person: p, gen }));
+    }
+    /* Who has the most ancestors in the tree. Counting everybody's takes long in a large tree, so a quick count,
+       which is never too low, decides who is worth counting properly. */
+    deepest() {
+      const most = new Map(), count = (p) => {
+        if (!most.has(p)) { most.set(p, 1); most.set(p, 1 + p.parents.reduce((s, q) => s + count(q), 0)); }
+        return most.get(p);
+      };
+      this.people.forEach(count);
+      let best = null, n = 0, tries = 0;
+      for (const p of [...this.people].sort((a, b) => most.get(b) - most.get(a))) {
+        if (most.get(p) <= n || ++tries > 300) break;
+        const own = this.ancestors(p).length;
+        if (own > n) { n = own; best = p; }
+      }
+      return best;
     }
     /* Which of the four grandparents' sides everybody belongs to: Map person -> 0..3, or -1 for both sides. */
     branches(person) {
@@ -230,7 +258,7 @@
     return gen === 1 ? end : gen === 2 ? "grand" + end : gen === 3 ? "great-grand" + end : `${gen - 2} times great-grand${end}`;
   }
 
-  const api = { read, PROOF, headline, kinship };
+  const api = { read, reading, PROOF, headline, kinship };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Gedcom = api;
 })(globalThis);
