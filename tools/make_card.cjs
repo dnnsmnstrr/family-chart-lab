@@ -1,4 +1,5 @@
-/* Draws icons/: the favicon, the icon for phones and the preview card that shows when the page is shared.
+/* Draws icons/: the favicon, the icon for phones and the preview card that shows when the page is shared,
+   and docs/: the pictures of the lab in the README.
    Run in the repository, with Playwright installed:  node tools/make_card.cjs
    The card shows the fan chart of the invented sample family. */
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
@@ -50,6 +51,15 @@ const phone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" wid
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, "card.png") });
+  for (const colorScheme of ["light", "dark"]) {
+    const lab = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, colorScheme });
+    await lab.goto(home + "#fan");
+    await lab.waitForSelector("#stage svg g path");
+    await lab.evaluate(() => document.fonts.ready);
+    await lab.waitForTimeout(400);
+    fs.mkdirSync(path.join(ROOT, "docs"), { recursive: true });
+    await lab.screenshot({ path: path.join(ROOT, "docs", `lab-${colorScheme}.png`) });
+  }
   await browser.close();
   server.close();
 })();

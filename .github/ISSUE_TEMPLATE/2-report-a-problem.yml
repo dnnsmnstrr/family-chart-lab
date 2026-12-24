@@ -1,0 +1,45 @@
+name: Report a problem or ask a question
+description: Something looks wrong, a file won't open, or something is unclear.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Please don't attach your family's GEDCOM file or pictures with the names of living people. If you can, show the problem with the invented sample family that the lab opens with. If only your own file has it, a few lines with made-up names, dates and places are enough.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, or what would you like to know?
+      description: For a problem, say what you did and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: chart
+    attributes:
+      label: Which chart?
+      placeholder: Fan chart
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Does it also happen with the sample family?
+      options:
+        - "Yes"
+        - "No, only with my own file"
+        - "I haven't tried"
+  - type: input
+    id: file
+    attributes:
+      label: If a file is involved, which program made it, and about how many people are in it?
+      placeholder: Gramps, about 3,000 people
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari on an iPhone
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Nothing here names real living people without their consent.
+          required: true

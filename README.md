@@ -9,11 +9,19 @@ research by branch.
 It opens with an invented sample family. Choose **Open file** to see your own tree from a GEDCOM file
 (5.5.1 or 7). The file is read in your browser and never uploaded.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/lab-dark.png">
+  <img src="docs/lab-light.png" alt="The lab showing a fan chart of the invented sample family, with the list of charts on the left">
+</picture>
+
 ## Add a chart
 
 A chart is one call to `Lab.view`, drawn with [D3](https://d3js.org). Paste one under "Add a chart" in the page
 to try it. [HOW-TO-ADD-A-CHART.md](HOW-TO-ADD-A-CHART.md) describes everything a chart can use. To keep a chart,
 save it as `views/<id>.js` and add its name to `views/list.js`.
+
+Have an idea, or want to share a chart? See [CONTRIBUTING.md](CONTRIBUTING.md), or
+[suggest one](https://github.com/dnnsmnstrr/family-chart-lab/issues/new/choose) without writing any code.
 
 ## Run it yourself
 
