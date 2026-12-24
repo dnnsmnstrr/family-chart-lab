@@ -11,6 +11,7 @@ Lab.view({
       ["Where the ideas came from", [
         ["Kindred", "https://github.com/abullard1/kindred", "The start of this lab. The layouts of the fan chart and the pedigree are ported from it, and the timeline by decades follows it."],
         ["Topola Viewer", "https://pewu.github.io/topola-viewer/", "Classic family tree charts from a GEDCOM file, by Przemek Więch. The idea for All relatives."],
+        ["Storigin", "https://github.com/etienne0101/storigin", "Turns a GEDCOM file into an illustrated site, by etienne0101. The ideas for Weather at birth, River of trades, In numbers, Every life and Booklet, and the climate data."],
         ["Kinship Bloom", "https://createwithhao.github.io/app-kinship-bloom/?lang=en", "Pick two people and the path between them lights up. The idea for Connection."],
         ["Tyler Beauchamp's family tree video", "https://x.com/TylerJBeauchamp/status/2135126507156906114", "The ideas for Scans, Chronicle and the fuller panel about a person."],
         ["Family History Starter", "https://github.com/IsaacGemal/family-history-starter", "A blank kit for researching a family, with a plan and a place to track sources. The idea for Research by branch."],

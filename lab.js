@@ -11,7 +11,7 @@
   // people's code, by chart id: {id: source}
   const mine = store.get("mine", {});
   const settings = store.get("options", {});
-  let tree, home, notes = null, focus, chosen = null, view = null, cleanup = null, branches, owner = "built-in", caught = [], editing = null, first = "";
+  let tree, home, notes = null, weather = null, focus, chosen = null, view = null, cleanup = null, branches, owner = "built-in", caught = [], editing = null, first = "";
   // where the reader had zoomed to, kept while the same chart of the same person is redrawn
   let spot = null;
 
@@ -60,6 +60,36 @@
   }
   const untip = () => { $("tip").hidden = true; };
 
+  /* ---------- the seasons since 1500 ---------- */
+  let seasons = null, asked = null;
+  /* the reader for climate/seasons.js, or null while it loads; the chart is then drawn again */
+  function climate(quiet, ctx) {
+    if (seasons) return seasons;
+    if (asked !== "failed") asked ||= load("climate/seasons.js").then(() => { seasons = seasonReader(window.SEASONS); draw(); }, () => { asked = "failed"; if (!quiet) draw(); });
+    if (!quiet) ctx.empty(asked === "failed" ? "The climate data could not be loaded. Check the connection and reload." : "Loading five centuries of seasons.");
+    return null;
+  }
+  function seasonReader(S) {
+    const bytes = Int8Array.from(atob(S.data), (c) => c.charCodeAt(0)), cells = new Map(S.land.map((c, i) => [c, i])), N = S.land.length;
+    const value = (year, season, cell) => bytes[((year - S.from) * 4 + season) * N + cell] / S.scale;
+    // the cell of a place, or the nearest one on land next to it
+    const cellOf = (lat, lon) => {
+      const y = (S.north - lat) / S.step - 0.5, x = (lon - S.west) / S.step - 0.5;
+      let best = null, d = 1.6;
+      for (let r = Math.floor(y) - 1; r <= y + 2; r++) for (let c = Math.floor(x) - 1; c <= x + 2; c++) { const i = c >= 0 && c < S.cols ? cells.get(r * S.cols + c) : undefined, far = Math.hypot(r - y, c - x); if (i !== undefined && far < d) { d = far; best = i; } }
+      return best;
+    };
+    return {
+      from: S.from, to: S.to, seasons: S.seasons, value,
+      /* {season, year, cell, off, mean} for an event with a month and a place, or nothing. December belongs to the next year's winter */
+      at(e) {
+        if (!e?.year || !e.month || !e.exact || e.place?.lat == null) return null;
+        const s = Math.floor((e.month % 12) / 3), year = e.year + (e.month === 12 ? 1 : 0), cell = year >= S.from && year <= S.to ? cellOf(e.place.lat, e.place.lon) : null;
+        return cell === null ? null : { season: S.seasons[s], year, cell, off: value(year, s, cell), mean: S.mean[s][cell] };
+      },
+    };
+  }
+
   /* ---------- while the reader waits ---------- */
   const later = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
   // until the browser has shown the page as it is now. A hidden tab never does, so there is a limit
@@ -86,6 +116,9 @@
       select, setFocus, openScan, make, headline: Gedcom.headline, legend(items) { used.key = items; },
       // the research notes belong to the family that came with the page
       notes: tree === home ? notes : null,
+      // measured weather by person id, made by tools/make_weather.py
+      weather: tree === home ? weather : null,
+      climate(quiet) { return climate(quiet === "quiet", ctx); },
       redraw: draw,
       /* lets a d3 simulation find its places, then calls done. A long one shows how far it is and leaves the page usable */
       settle(sim, ticks, done) {
@@ -164,7 +197,7 @@
     $("stage").classList.toggle("bleed", !!view.bleed);
     const opt = (settings[view.id] ??= {});
     for (const [k, o] of Object.entries(view.options || {})) {
-      if (o.person) { if (!tree.get(opt[k]) || opt[k] === focus.id) opt[k] = o.person(tree, focus)?.id || ""; continue; }
+      if (o.person) { if (!tree.get(opt[k]) || (opt[k] === focus.id && !o.self)) opt[k] = o.person(tree, focus)?.id || ""; continue; }
       const known = o.choices ? Object.keys(o.choices).includes(String(opt[k])) : typeof opt[k] === typeof o.value;
       if (!known) opt[k] = o.value;
     }
@@ -235,7 +268,8 @@
         make("p", {}, make("small", { textContent: Gedcom.PROOF[p.proof] })),
         ...(p.doubt || p.birth?.doubt || p.death?.doubt ? [make("p", {}, make("small", { textContent: p.doubt || p.birth?.doubt || p.death?.doubt }))] : []),
         p === focus ? "" : make("button", { className: "btn", textContent: "Show this person's family", onclick: () => setFocus(p), style: "margin-top:10px" }),
-        p === focus || !views.has("connection") || (view?.id === "connection" && settings.connection?.to === p.id) ? "" : make("button", { className: "btn", textContent: `Connect with ${focus.given.split(" ")[0]}`, onclick: () => connect(p), style: "margin-top:8px" }),
+        p === focus || !views.has("connection") || (view?.id === "connection" && settings.connection?.to === p.id) ? "" : make("button", { className: "btn", textContent: `Connect with ${focus.given.split(" ")[0]}`, onclick: () => openWith("connection", "to", p), style: "margin-top:8px" }),
+        p.living || !views.has("booklet") || (view?.id === "booklet" && settings.booklet?.of === p.id) ? "" : make("button", { className: "btn", textContent: "Open the booklet", onclick: () => openWith("booklet", "of", p), style: "margin-top:8px" }),
         ...(ways.length > 1 ? [make("details", { style: "margin-top:10px" }, make("summary", { textContent: `${ways.length} family lines lead here` }), ...ways.map((w) => make("p", { style: "margin-top:6px" }, make("small", { textContent: w.slice(1).map((q) => q.short).join(", ") }))))] : []),
         ...(pics.length ? [make("h4", { textContent: pics.length === 1 ? "Scan" : `${pics.length} scans` }), make("div", { className: "strip" }, ...pics.map((s) => make("button", { ariaLabel: s.headline, title: s.headline, onclick: () => openScan(s, pics) }, make("img", { src: s.small, alt: "", loading: "lazy" }))))] : []),
         ...list("Life", facts.map(([e, t]) => make("li", {}, [t, e.what].filter(Boolean).join(": "), " ", make("small", { textContent: [e.text, e.place?.name].filter(Boolean).join(", ") })))),
@@ -250,11 +284,12 @@
     }
     if (before === side.hidden || innerWidth <= 1000) mark();
   }
-  function connect(p) {
-    (settings.connection ??= {}).to = p.id;
+  /* opens a chart that is about a second person */
+  function openWith(id, option, p) {
+    (settings[id] ??= {})[option] = p.id;
     store.set("options", settings);
-    if (innerWidth <= 1000) select(null);
-    if (view?.id === "connection") { draw(); if (chosen) select(chosen); } else location.hash = "connection";
+    if (innerWidth <= 1000 || id === "booklet") select(null);
+    if (view?.id === id) { draw(); if (chosen) select(chosen); } else location.hash = id;
   }
   /* ---------- the scan viewer ---------- */
   function openScan(s, list = tree.scans()) {
@@ -505,7 +540,7 @@
     first = HOST.start || "";
     try {
       const get = (file, how, or) => fetch(file).then((r) => (r.ok ? r[how]() : or)).catch(() => or);
-      const [text, found] = await Promise.all([get(HOST.tree, "text", ""), HOST.notes ? get(HOST.notes, "json", null) : null, ...files.map((f) => load(`views/${f}.js`))]);
+      const [text, found, measured] = await Promise.all([get(HOST.tree, "text", ""), HOST.notes ? get(HOST.notes, "json", null) : null, HOST.weather ? get(HOST.weather, "json", null) : null, ...files.map((f) => load(`views/${f}.js`))]);
       // scripts arrive in any order; the list decides
       for (const f of files) if (views.has(f)) { const v = views.get(f); views.delete(f); views.set(f, { ...v, file: f }); }
       for (const [id, code] of Object.entries(mine)) try { runCode(code); } catch (e) { console.warn("Your chart " + id + " did not load:", e.message); owner = "built-in"; }
@@ -514,6 +549,7 @@
       if (!text) { $("title").textContent = "Open a family tree"; return fail("Choose a GEDCOM file, or drop one on this page.", "No tree came with this page."); }
       home = Gedcom.read(text);
       notes = found;
+      weather = measured;
       use(home);
       route();
     } catch (e) { console.error(e); $("title").textContent = "The lab did not start"; fail(e, "Reload the page to try again."); }

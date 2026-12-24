@@ -1,8 +1,9 @@
 # Family chart lab
 
 A workbench for trying out charts of a family tree: fan chart, pedigree, all relatives, how two people are
-connected, lifelines, timeline, map, network, surnames, birthdays, chronicle, scanned records, evidence and
-research by branch.
+connected, lifelines, timeline, map, network, surnames, birthdays, the weather at birth, a river of trades,
+ages and distances in numbers, a booklet for each person, chronicle, scanned records, evidence and research
+by branch.
 
 **[Open the lab](https://dnnsmnstrr.github.io/family-chart-lab/)**
 
@@ -45,6 +46,8 @@ real family data can't be published by accident. `tools/make_card.cjs` draws the
 - [Kindred](https://github.com/abullard1/kindred) (MIT): the start of this lab. The fan chart and pedigree layouts
   are ported from it, and the timeline by decades follows it.
 - [Topola](https://github.com/PeWu/topola) and its [viewer](https://pewu.github.io/topola-viewer/): the idea for "All relatives".
+- [Storigin](https://github.com/etienne0101/storigin) (Apache 2.0): the ideas for "Weather at birth", "River of trades",
+  "In numbers", "Every life" and "Booklet", and the packed climate data. The code of the charts is our own.
 - [Kinship Bloom](https://createwithhao.github.io/app-kinship-bloom/?lang=en): the idea for "Connection".
 - [Tyler Beauchamp's family tree video](https://x.com/TylerJBeauchamp/status/2135126507156906114): the ideas for
   "Scans", "Chronicle" and the fuller panel about a person.
@@ -64,6 +67,9 @@ real family data can't be published by accident. `tools/make_card.cjs` draws the
 MIT, see [LICENSE](LICENSE). Work by others in this repository keeps its own license:
 
 - Parts of `views/fan.js`, `views/pedigree.js` and `views/timeline.js` come from Kindred, MIT License: `lib/kindred-LICENSE.txt`.
+- `climate/seasons.js` comes from Storigin, Apache License 2.0: `lib/storigin-LICENSE.txt`. The temperatures are from
+  Luterbacher and others 2004 (Science 303) and Xoplaki and others 2005 (Geophysical Research Letters 32), in the
+  climate archive of NOAA's National Centers for Environmental Information.
 - D3 7, ISC License: `lib/d3-LICENSE.txt`.
 - The Schibsted Grotesk typeface, SIL Open Font License: `fonts/schibsted-grotesk-LICENSE.txt`.
 - The map is made from [Natural Earth](https://www.naturalearthdata.com), public domain.

@@ -18,7 +18,8 @@ Lab.view({
     depth: { label: "Generations", min: 2, max: 14, value: 8 },            // slider
     names: { label: "Show names", value: true },                           // tick box
     sort: { label: "Sort by", choices: { born: "Birth", name: "Name" }, value: "born" },
-    to: { label: "And", person: (tree, focus) => tree.people[0] },          // search for a second person; gives who to start with
+    to: { label: "And", person: (tree, focus) => tree.people[0] },          // search for a second person; gives who to start with.
+                                                                            // `self: true` lets it be the person whose family is shown
   },
   draw(ctx) { /* ... */ },    // may return a function that cleans up (stops timers and so on)
 });
@@ -49,6 +50,8 @@ Lab.view({
 | `make(tag, properties, ...children)` | an HTML element, for charts made of text and pictures |
 | `headline(events)` | a few words for an event, such as "Joris Halvorsen marries Femke Brinkhus" |
 | `notes` | the research notes, or null for an opened file: `{ updated, searched, leads, ends }`, with people as ids for `tree.get` |
+| `climate()` | the seasons in Europe from 1500 to 2002. Null while they load, and the chart is then drawn again. `at(event)` gives `{ season, year, cell, off, mean }` or null: `off` is how many °C the season differed from the average of the 20th century, `mean` that average. `climate("quiet")` shows no message while loading |
+| `weather` | measured weather on days of birth by person id, or null: `{ station, km, min, max, rain, snow }`. Made by `tools/make_weather.py` |
 | `legend([[colour, text], ...])` | replaces the colour key above the chart; `[]` hides it |
 | `empty(text)` | a sentence when there is nothing to draw |
 
@@ -81,3 +84,10 @@ Proof codes: `r` read in a church book, `i` found in an index, `k` found in anot
 - Living people have only a birth year. Do not work out more about them.
 - Use the colours above, so that the light and the dark theme both work.
 - Nothing can be loaded from the internet, except libraries from cdnjs.cloudflare.com or cdn.jsdelivr.net/npm.
+
+## Measured weather
+
+`python3 tools/make_weather.py family.ged weather.json` looks up the weather on each day of birth in NOAA's archive of
+weather stations. It downloads whole station files and searches them on your computer, so no date, place or name is
+sent. Put the result beside the page and name it in `config.js` as `weather: "weather.json"`. It holds family data,
+so keep it private.
