@@ -30,7 +30,7 @@ names living people.
 
 `tools/make_sample.py` invents every person, date, source and record page in `sample/`. Before each publish,
 `tools/check.py` makes the sample again and compares it, and refuses any file that is not on its list, so that
-real family data can't be published by accident. A push to `main` publishes the site.
+real family data can't be published by accident. `tools/make_card.cjs` draws the icons and the preview card from it. A push to `main` publishes the site.
 
 ## Where the ideas came from
 

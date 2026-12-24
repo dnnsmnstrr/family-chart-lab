@@ -15,7 +15,7 @@ jobs:
       - name: Only code and the invented sample family
         run: python3 tools/check.py
       - name: No syntax errors
-        run: for f in *.js views/*.js; do node --check "$f"; done
+        run: for f in *.js views/*.js tools/*.cjs; do node --check "$f"; done
   publish:
     needs: check
     # Pages works once the repository is public
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - name: Only what the page needs
-        run: mkdir site && cp -r index.html config.js gedcom.js lab.js map-data.js HOW-TO-ADD-A-CHART.md views lib fonts sample site/
+        run: mkdir site && cp -r index.html config.js gedcom.js lab.js map-data.js HOW-TO-ADD-A-CHART.md views lib fonts icons sample site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
