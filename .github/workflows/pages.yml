@@ -1,0 +1,40 @@
+name: Publish the lab
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Only code and the invented sample family
+        run: python3 tools/check.py
+      - name: No syntax errors
+        run: for f in *.js views/*.js; do node --check "$f"; done
+  publish:
+    needs: check
+    # Pages works once the repository is public
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - name: Only what the page needs
+        run: mkdir site && cp -r index.html config.js gedcom.js lab.js map-data.js HOW-TO-ADD-A-CHART.md views lib fonts sample site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

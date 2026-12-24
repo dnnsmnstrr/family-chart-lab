@@ -1,0 +1,8 @@
+# Family data never belongs here. tools/check.py also refuses anything that is not on its list.
+*.ged
+!sample/family.ged
+family-ged.txt
+branch-notes.json
+scans/
+__pycache__/
+.DS_Store

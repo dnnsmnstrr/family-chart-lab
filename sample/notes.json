@@ -1,0 +1,887 @@
+{
+ "updated": "2026-12-24",
+ "searched": [
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen, Lutheran parish: baptisms, book 9, p. 146, no. 49",
+   "place": "Bremen",
+   "text": "Birth of Wiebe Brinkhus.",
+   "link": "",
+   "people": [
+    "I245"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 8, p. 64, no. 5",
+   "place": "Bergen",
+   "text": "Birth of Detlef Halvorsen.",
+   "link": "",
+   "people": [
+    "I14"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Groningen, Lutheran parish: baptisms, book 8, p. 176, no. 47",
+   "place": "Groningen",
+   "text": "Birth of Elin Veenstra.",
+   "link": "",
+   "people": [
+    "I15"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus town archive: residents' lists, sheet 191",
+   "place": "Aarhus",
+   "text": "Birth of Boye Tidemand.",
+   "link": "",
+   "people": [
+    "I93"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 8, p. 173, no. 40",
+   "place": "Göteborg",
+   "text": "Birth of Solveig Lindqvist.",
+   "link": "",
+   "people": [
+    "I94"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen, Lutheran parish: baptisms, book 8, p. 36, no. 47",
+   "place": "Bremen",
+   "text": "Birth of Henrik Brinkhus.",
+   "link": "",
+   "people": [
+    "I248"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense town archive: residents' lists, sheet 370",
+   "place": "Odense",
+   "text": "Birth of Hedda Rasmussen.",
+   "link": "",
+   "people": [
+    "I249"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Husum town archive: residents' lists, sheet 373",
+   "place": "Husum",
+   "text": "Birth of Olaf Oltmers.",
+   "link": "",
+   "people": [
+    "I300"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 8, p. 41, no. 2",
+   "place": "Flensburg",
+   "text": "Birth of Hedda Petersen.",
+   "link": "",
+   "people": [
+    "I301"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 7, p. 234, no. 60",
+   "place": "Aarhus",
+   "text": "Birth of Elin Nygaard.",
+   "link": "",
+   "people": [
+    "I27"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Aarhus baptisms 1861-1867",
+   "place": "Aarhus",
+   "text": "No Elin Nygaard in these years.",
+   "link": "",
+   "people": [
+    "I27"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Groningen, Lutheran parish: baptisms, book 7, p. 232, no. 34",
+   "place": "Groningen",
+   "text": "Birth of Boye Veenstra.",
+   "link": "",
+   "people": [
+    "I90"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Groningen, Lutheran parish: baptisms, book 7, p. 113, no. 50",
+   "place": "Groningen",
+   "text": "Birth of Frauke Dijkhuis.",
+   "link": "",
+   "people": [
+    "I91"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Groningen baptisms 1862-1868",
+   "place": "Groningen",
+   "text": "No Frauke Dijkhuis in these years.",
+   "link": "",
+   "people": [
+    "I91"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 7, p. 157, no. 6",
+   "place": "Aarhus",
+   "text": "Birth of Leif Tidemand.",
+   "link": "",
+   "people": [
+    "I111"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 7, p. 7, no. 12",
+   "place": "Bergen",
+   "text": "Birth of Aafke Solberg.",
+   "link": "",
+   "people": [
+    "I112"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 7, p. 9, no. 59",
+   "place": "Odense",
+   "text": "Birth of Tjark Rasmussen.",
+   "link": "",
+   "people": [
+    "I273"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 7, p. 71, no. 57",
+   "place": "Odense",
+   "text": "Birth of Elin Mortensen.",
+   "link": "",
+   "people": [
+    "I274"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Husum baptisms 1857-1863",
+   "place": "Husum",
+   "text": "No Eske Oltmers in these years.",
+   "link": "",
+   "people": [
+    "I302"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen, Lutheran parish: baptisms, book 7, p. 234, no. 60",
+   "place": "Bremen",
+   "text": "Birth of Signe Wiebking.",
+   "link": "",
+   "people": [
+    "I303"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 6, p. 72, no. 37",
+   "place": "Bergen",
+   "text": "Birth of Nils Halvorsen.",
+   "link": "",
+   "people": [
+    "I28"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 6, p. 240, no. 55",
+   "place": "Aarhus",
+   "text": "Birth of Ragnhild Nygaard.",
+   "link": "",
+   "people": [
+    "I29"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 6, p. 90, no. 45",
+   "place": "Aarhus",
+   "text": "Birth of Jesper Tidemand.",
+   "link": "",
+   "people": [
+    "I148"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 7, p. 62, no. 20",
+   "place": "Bergen",
+   "text": "Birth of Mads Solberg.",
+   "link": "",
+   "people": [
+    "I231"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Groningen church books, entry 3194",
+   "place": "Groningen",
+   "text": "Birth of Maren Veenstra.",
+   "link": "",
+   "people": [
+    "I232"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 6, p. 65, no. 31",
+   "place": "Odense",
+   "text": "Birth of Leif Rasmussen.",
+   "link": "",
+   "people": [
+    "I276"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 6, p. 48, no. 5",
+   "place": "Flensburg",
+   "text": "Birth of Femke Boysen.",
+   "link": "",
+   "people": [
+    "I277"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 6, p. 124, no. 39",
+   "place": "Bergen",
+   "text": "Birth of Ingeborg Halvorsen.",
+   "link": "",
+   "people": [
+    "I312"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 7, p. 209, no. 36",
+   "place": "Flensburg",
+   "text": "Birth of Astrid Petersen.",
+   "link": "",
+   "people": [
+    "I342"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 6, p. 219, no. 56",
+   "place": "Flensburg",
+   "text": "Birth of Eske Boysen.",
+   "link": "",
+   "people": [
+    "I393"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Bremen baptisms 1835-1841",
+   "place": "Bremen",
+   "text": "No Ingeborg Wiebking in these years.",
+   "link": "",
+   "people": [
+    "I394"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 6, p. 67, no. 10",
+   "place": "Aarhus",
+   "text": "Birth of Solveig Nygaard.",
+   "link": "",
+   "people": [
+    "I34"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Flensburg church books, entry 752",
+   "place": "Flensburg",
+   "text": "Birth of Greetje Petersen.",
+   "link": "",
+   "people": [
+    "I177"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 5, p. 223, no. 59",
+   "place": "Odense",
+   "text": "Birth of Henrik Mortensen.",
+   "link": "",
+   "people": [
+    "I199"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen town archive: residents' lists, sheet 389",
+   "place": "Bremen",
+   "text": "Birth of Maren Wiebking.",
+   "link": "",
+   "people": [
+    "I200"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Bergen church books, entry 612",
+   "place": "Bergen",
+   "text": "Birth of Nils Solberg.",
+   "link": "",
+   "people": [
+    "I235"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Groningen, Lutheran parish: baptisms, book 6, p. 221, no. 8",
+   "place": "Groningen",
+   "text": "Birth of Elin Dijkhuis.",
+   "link": "",
+   "people": [
+    "I236"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 5, p. 129, no. 11",
+   "place": "Odense",
+   "text": "Birth of Olaf Rasmussen.",
+   "link": "",
+   "people": [
+    "I281"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Göteborg church books, entry 3365",
+   "place": "Göteborg",
+   "text": "Birth of Hedda Ekdahl.",
+   "link": "",
+   "people": [
+    "I282"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Göteborg baptisms 1795-1801",
+   "place": "Göteborg",
+   "text": "No Hedda Ekdahl in these years.",
+   "link": "",
+   "people": [
+    "I282"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen, Lutheran parish: baptisms, book 5, p. 8, no. 4",
+   "place": "Bremen",
+   "text": "Birth of Wiebe Wiebking.",
+   "link": "",
+   "people": [
+    "I321"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 6, p. 159, no. 5",
+   "place": "Flensburg",
+   "text": "Birth of Birgit Petersen.",
+   "link": "",
+   "people": [
+    "I322"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 5, p. 223, no. 32",
+   "place": "Flensburg",
+   "text": "Birth of Henrik Petersen.",
+   "link": "",
+   "people": [
+    "I370"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Flensburg baptisms 1796-1802",
+   "place": "Flensburg",
+   "text": "No Henrik Petersen in these years.",
+   "link": "",
+   "people": [
+    "I370"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 6, p. 78, no. 33",
+   "place": "Bergen",
+   "text": "Birth of Maren Halvorsen.",
+   "link": "",
+   "people": [
+    "I371"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Flensburg baptisms 1810-1816",
+   "place": "Flensburg",
+   "text": "No Leif Petersen in these years.",
+   "link": "",
+   "people": [
+    "I383"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 6, p. 134, no. 1",
+   "place": "Göteborg",
+   "text": "Birth of Kirsten Lindqvist.",
+   "link": "",
+   "people": [
+    "I384"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 5, p. 142, no. 26",
+   "place": "Aarhus",
+   "text": "Birth of Rune Nygaard.",
+   "link": "",
+   "people": [
+    "I42"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 5, p. 104, no. 4",
+   "place": "Göteborg",
+   "text": "Birth of Tjorven Ekdahl.",
+   "link": "",
+   "people": [
+    "I43"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Göteborg baptisms 1765-1771",
+   "place": "Göteborg",
+   "text": "No Tjorven Ekdahl in these years.",
+   "link": "",
+   "people": [
+    "I43"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus town archive: residents' lists, sheet 195",
+   "place": "Aarhus",
+   "text": "Birth of Gunnar Nygaard.",
+   "link": "",
+   "people": [
+    "I56"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense town archive: residents' lists, sheet 48",
+   "place": "Odense",
+   "text": "Birth of Frauke Rasmussen.",
+   "link": "",
+   "people": [
+    "I57"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Odense baptisms 1778-1784",
+   "place": "Odense",
+   "text": "No Frauke Rasmussen in these years.",
+   "link": "",
+   "people": [
+    "I57"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Aarhus, Lutheran parish: baptisms, book 5, p. 230, no. 59",
+   "place": "Aarhus",
+   "text": "Birth of Leif Tidemand.",
+   "link": "",
+   "people": [
+    "I187"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 5, p. 114, no. 12",
+   "place": "Göteborg",
+   "text": "Birth of Gesche Lindqvist.",
+   "link": "",
+   "people": [
+    "I188"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Göteborg baptisms 1769-1775",
+   "place": "Göteborg",
+   "text": "No Gesche Lindqvist in these years.",
+   "link": "",
+   "people": [
+    "I188"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 5, p. 231, no. 36",
+   "place": "Flensburg",
+   "text": "Birth of Anders Petersen.",
+   "link": "",
+   "people": [
+    "I197"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Groningen church books, entry 7173",
+   "place": "Groningen",
+   "text": "Birth of Elin Dijkhuis.",
+   "link": "",
+   "people": [
+    "I198"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Groningen baptisms 1778-1784",
+   "place": "Groningen",
+   "text": "No Elin Dijkhuis in these years.",
+   "link": "",
+   "people": [
+    "I198"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen, Lutheran parish: baptisms, book 5, p. 212, no. 15",
+   "place": "Bremen",
+   "text": "Birth of Silje Brinkhus.",
+   "link": "",
+   "people": [
+    "I220"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bremen town archive: residents' lists, sheet 14",
+   "place": "Bremen",
+   "text": "Birth of Gunnar Wiebking.",
+   "link": "",
+   "people": [
+    "I229"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 5, p. 152, no. 10",
+   "place": "Göteborg",
+   "text": "Birth of Aafke Lindqvist.",
+   "link": "",
+   "people": [
+    "I230"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Bergen, Lutheran parish: baptisms, book 5, p. 227, no. 12",
+   "place": "Bergen",
+   "text": "Birth of Sven Solberg.",
+   "link": "",
+   "people": [
+    "I238"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Bergen baptisms 1768-1774",
+   "place": "Bergen",
+   "text": "No Sven Solberg in these years.",
+   "link": "",
+   "people": [
+    "I238"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Odense, Lutheran parish: baptisms, book 5, p. 193, no. 12",
+   "place": "Odense",
+   "text": "Birth of Eske Rasmussen.",
+   "link": "",
+   "people": [
+    "I287"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Index of the Bremen church books, entry 1452",
+   "place": "Bremen",
+   "text": "Birth of Leif Wiebking.",
+   "link": "",
+   "people": [
+    "I323"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Groningen, Lutheran parish: baptisms, book 5, p. 47, no. 55",
+   "place": "Groningen",
+   "text": "Birth of Silje Veenstra.",
+   "link": "",
+   "people": [
+    "I324"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 5, p. 205, no. 15",
+   "place": "Flensburg",
+   "text": "Birth of Henrik Petersen.",
+   "link": "",
+   "people": [
+    "I330"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Flensburg, Lutheran parish: baptisms, book 5, p. 190, no. 2",
+   "place": "Flensburg",
+   "text": "Birth of Femke Petersen.",
+   "link": "",
+   "people": [
+    "I331"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read",
+   "title": "Göteborg, Lutheran parish: baptisms, book 5, p. 68, no. 26",
+   "place": "Göteborg",
+   "text": "Birth of Sven Lindqvist.",
+   "link": "",
+   "people": [
+    "I385"
+   ]
+  },
+  {
+   "kind": "Church book",
+   "state": "Read, nothing found",
+   "title": "Flensburg baptisms 1786-1792",
+   "place": "Flensburg",
+   "text": "No Solveig Petersen in these years.",
+   "link": "",
+   "people": [
+    "I386"
+   ]
+  }
+ ],
+ "leads": [
+  {
+   "status": "now",
+   "title": "Find the parents of Maren Halvorsen",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Bergen marriages.",
+   "link": "",
+   "people": [
+    "I371"
+   ]
+  },
+  {
+   "status": "now",
+   "title": "Find the parents of Mads Mortensen",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Odense marriages.",
+   "link": "",
+   "people": [
+    "I219"
+   ]
+  },
+  {
+   "status": "check",
+   "title": "Find the parents of Silje Brinkhus",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Bremen marriages.",
+   "link": "",
+   "people": [
+    "I220"
+   ]
+  },
+  {
+   "status": "check",
+   "title": "Find the parents of Aafke Lindqvist",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Göteborg marriages.",
+   "link": "",
+   "people": [
+    "I230"
+   ]
+  },
+  {
+   "status": "idea",
+   "title": "Find the parents of Eske Rasmussen",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Odense marriages.",
+   "link": "",
+   "people": [
+    "I287"
+   ]
+  },
+  {
+   "status": "check",
+   "title": "Find the parents of Astrid Solberg",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Bergen marriages.",
+   "link": "",
+   "people": [
+    "I288"
+   ]
+  },
+  {
+   "status": "idea",
+   "title": "Find the parents of Leif Wiebking",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Bremen marriages.",
+   "link": "",
+   "people": [
+    "I323"
+   ]
+  },
+  {
+   "status": "now",
+   "title": "Find the parents of Femke Petersen",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Flensburg marriages.",
+   "link": "",
+   "people": [
+    "I331"
+   ]
+  },
+  {
+   "status": "check",
+   "title": "Find the parents of Sven Lindqvist",
+   "why": "The marriage entry should name them.",
+   "next": "Read the Göteborg marriages.",
+   "link": "",
+   "people": [
+    "I385"
+   ]
+  }
+ ],
+ "ends": {
+  "I274": "The Odense church book that would name them starts later.",
+  "I232": "The Groningen church book that would name them starts later.",
+  "I236": "The Groningen church book that would name them starts later.",
+  "I42": "The Aarhus church book that would name them starts later.",
+  "I56": "The Aarhus church book that would name them starts later.",
+  "I229": "The Bremen church book that would name them starts later.",
+  "I324": "The Groningen church book that would name them starts later."
+ }
+}
