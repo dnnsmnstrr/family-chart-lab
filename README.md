@@ -51,7 +51,9 @@ real family data can't be published by accident. A push to `main` publishes the 
 - [Gramps](https://github.com/gramps-project/gramps) and [webtrees](https://github.com/fisharebest/webtrees): full genealogy programs, for the desktop and for a server.
 - [awesome-gedcom](https://github.com/todrobbins/awesome-gedcom): a long list of more.
 
-## Work by others in this repository
+## License
+
+MIT, see [LICENSE](LICENSE). Work by others in this repository keeps its own license:
 
 - Parts of `views/fan.js`, `views/pedigree.js` and `views/timeline.js` come from Kindred, MIT License: `lib/kindred-LICENSE.txt`.
 - D3 7, ISC License: `lib/d3-LICENSE.txt`.
