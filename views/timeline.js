@@ -2,11 +2,28 @@
 Lab.view({
   id: "timeline",
   name: "Timeline",
-  about: "Births, marriages and deaths by decade. Click a decade to list what happened in it.",
+  about: "Births, marriages and deaths by decade. Click a decade to list what happened in it, or choose the list for every event in the tree, one after the other.",
   icon: "M4 20V13M9 20V7M14 20V10M19 20V4M3 20h18",
-  options: { who: { label: "Show", choices: { ancestors: "Ancestors", all: "Everybody" }, value: "all" } },
-  draw({ d3, tree, focus, options, width, height, el, series, hover, page, legend, empty, soft, grid, select, setOption, surface, ink }) {
+  options: { view: { label: "View", choices: { chart: "Decades", list: "List" }, value: "chart" }, who: { label: "Show", choices: { ancestors: "Ancestors", all: "Everybody" }, value: "all" } },
+  draw({ d3, tree, focus, options, width, height, el, make, color, series, hover, page, legend, empty, soft, grid, select, setOption, surface, ink }) {
     const own = new Set(tree.ancestors(focus).map((a) => a.person)), types = ["Birth", "Marriage", "Death"], tint = d3.scaleOrdinal(types, series);
+    if (options.view === "list") {
+      // inside a year, "before 1850" comes first and "after 1850" last. Events without a year stand at the end
+      const at = (e) => [e.year ?? 1e4, e.month || (/^before/.test(e.text) ? -1 : /^after/.test(e.text) ? 13 : 0), e.day || 0];
+      const all = tree.events().filter((e) => options.who === "all" || own.has(e.person) || own.has(e.other)).map((e) => ({ e, k: at(e) }))
+        .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.e.person.name.localeCompare(b.e.person.name)).map((x) => x.e);
+      if (!all.length) return empty("No events here yet.");
+      const WHAT = { Birth: "Born", Baptism: "Baptised", Marriage: "Married", Death: "Died", Burial: "Buried", Home: "Lived here" };
+      const row = (e) => make("li", {}, make("time", { textContent: e.text || "" }),
+        make("span", {}, e.what || WHAT[e.type] || e.type, e.proof === "q" ? make("small", { textContent: " (probable)" }) : ""),
+        make("span", {}, make("i", { style: `background:${color(own.has(e.person) ? e.person : e.other || e.person)}` }), ...[e.person, e.other].filter(Boolean).flatMap((p, i) => [i ? " and " : "", make("button", { className: "link", textContent: p.name, onclick: () => select(p) })])),
+        make("span", { textContent: e.place?.name || "", title: e.place?.full || "" }));
+      const box = make("div", { className: "dated" }, make("p", { textContent: `${all.length.toLocaleString("en")} events, ${all.filter((e) => !e.year).length.toLocaleString("en")} of them without a date, at the end.` }));
+      for (const [decade, list] of d3.group(all, (e) => (e.year ? Math.floor(e.year / 10) * 10 : null)))
+        box.append(make("section", {}, make("h3", {}, decade === null ? "No date" : decade + "s", make("small", { textContent: list.length })), make("ul", {}, ...list.map(row))));
+      el.append(box);
+      return;
+    }
     const events = tree.events().filter((e) => types.includes(e.type) && e.year && (options.who === "all" || own.has(e.person)));
     if (!events.length) return empty("No dated events here yet.");
     legend(types.map((t) => [tint(t), t + "s"]));
