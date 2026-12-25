@@ -8,6 +8,8 @@ Lab.view({
   bleed: true,
   options: {
     find: { label: "Fly to", self: true, person: (tree, focus) => focus },
+    bright: { label: "Brightness", min: 1, max: 10, value: 5 },
+    labels: { label: "Labels", value: true },
     lines: { label: "Lines", value: true },
   },
   draw(ctx) {
@@ -143,6 +145,8 @@ Lab.view({
       const up = new Map(tree.ancestors(focus).map((a) => [a.person, a.gen]));
       const tie = (n) => { const p = n.person; return p === focus ? "The pole star" : up.get(p) ? `${first}'s ${Gedcom.kinship(up.get(p), p.sex)}` : n.steps ? `${n.steps} steps from ${first}` : `No known link to ${first}`; };
 
+      // 1 is the usual light. Less makes the stars faint, more gives them a wider and stronger glow
+      const shine = options.bright / 5, faint = Math.min(1, 0.15 + 0.85 * shine), glow = shine < 1 ? 0.7 + 0.3 * shine : 1 + (shine - 1) * 0.45;
       function paint(now) {
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
@@ -152,7 +156,7 @@ Lab.view({
         // the haze is thickest where the family is, in the colours of its lines
         h.globalCompositeOperation = "source-over"; h.clearRect(0, 0, haze.width, haze.height); h.globalCompositeOperation = "lighter";
         const wide = Math.min(90, 26 * Math.sqrt(zoom)) * (WIDE / 170);
-        const thick = 0.12 / Math.pow(zoom, 0.3);
+        const thick = Math.min(0.5, (0.12 * shine) / Math.pow(zoom, 0.3));
         for (const n of stars) if (n.at) h.globalAlpha = dull.has(n) ? thick * 0.3 : thick, h.drawImage(light(tint.get(n), false), n.at[0] / 5 - wide / 2, n.at[1] / 5 - wide / 2, wide, wide);
         c.globalCompositeOperation = "lighter"; c.imageSmoothingEnabled = true;
         c.drawImage(haze, 0, 0, haze.width * 5, haze.height * 5);
@@ -182,9 +186,9 @@ Lab.view({
         for (const n of stars) {
           if (!n.at) continue;
           const fresh = at.year === null ? 0 : Math.max(0, 1 - (at.year - n.person.born) / 12), blink = at.drift ? 0.86 + 0.14 * Math.sin(now / 420 + n.beat * 5) : 1;
-          const r = n.size * grow * (1 + 1.6 * fresh) * (n === star ? 1.35 : 1) * 5;
-          c.globalAlpha = (n.person.proof === "q" ? 0.42 : dull.has(n) && n !== star && n.steps ? 0.6 : 1) * blink;
-          c.drawImage(light(bright.get(n), true), n.at[0] - r, n.at[1] - r, 2 * r, 2 * r);
+          const r = n.size * grow * (1 + 1.6 * fresh) * (n === star ? 1.35 : 1) * 5 * glow, power = (n.person.proof === "q" ? 0.42 : dull.has(n) && n !== star && n.steps ? 0.6 : 1) * blink * (n === star ? 1 : faint);
+          for (const a of shine > 1 ? [power, power * (shine - 1) * 0.8] : [power]) { c.globalAlpha = a; c.drawImage(light(bright.get(n), true), n.at[0] - r, n.at[1] - r, 2 * r, 2 * r); }
+          c.globalAlpha = power;
           if (n.steps === 0 || n === chosen) {
             const l = r * 1.5, g = c.createLinearGradient(n.at[0] - l, 0, n.at[0] + l, 0), u = c.createLinearGradient(0, n.at[1] - l, 0, n.at[1] + l);
             for (const x of [g, u]) { x.addColorStop(0, "#fff0"); x.addColorStop(0.5, "#fffc"); x.addColorStop(1, "#fff0"); }
@@ -208,8 +212,10 @@ Lab.view({
           write(n.person.short, x, n.at[1], n.steps === 0 ? "#fff" : "#eef2ff", n.person.proof === "q" ? 0.7 : 0.95);
           return true;
         };
-        label(stars[0]);
         names = [];
+        c.globalAlpha = 1;
+        if (!options.labels) return;
+        label(stars[0]);
         const fade = Math.max(0, Math.min(1, 1.9 - zoom / 2.6));
         if (fade > 0.05) for (const g of groups) {
           const lit = at.year === null ? g.all.length : g.all.filter(born).length;
@@ -314,9 +320,9 @@ Lab.view({
       /* ---------- buttons and the years ---------- */
       const button = (text, label, onclick) => make("button", { className: "btn", textContent: text, ariaLabel: label, title: label, onclick });
       const slide = make("input", { type: "range", min: FIRST, max: LAST + 1, step: 1, ariaLabel: "Year" }), said = make("output"), go = button("", "", () => play(!playing));
-      const hint = make("p", { className: "tipline", textContent: touch ? "Drag to turn the sky, pinch to zoom, tap a star or a family name." : "Drag to turn the sky, scroll to zoom, click a star or a family name.", hidden: !!me.met });
+      const hint = make("p", { className: "tipline", textContent: `Drag to turn the sky, ${touch ? "pinch" : "scroll"} to zoom, ${touch ? "tap" : "click"} a star${options.labels ? " or a family name" : ""}.`, hidden: !!me.met });
       function play(on) {
-        playing = on;
+        playing = at.playing = on;
         if (on && at.year === null) at.year = FIRST;
         go.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${on ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5l11 7-11 7z"}"/></svg>`;
         go.ariaLabel = go.title = on ? "Pause" : "Play through the years";
@@ -332,7 +338,7 @@ Lab.view({
       el.append(make("div", { className: "sky" }, canvas, make("div", { className: "side" }, button("+", "Zoom in", () => closer(1.8)), button("−", "Zoom out", () => closer(1 / 1.8)), button("⌂", `Back to ${first}`, () => { met(); fly([0, 0, 1], WIDE); })), make("div", { className: "foot" }, hint, dated.length > 1 ? make("div", { className: "years" }, go, slide, said) : "")));
       const free = () => { const o = canvas.getBoundingClientRect(); corners = [...el.querySelectorAll(".sky .side, .sky .years, .sky .tipline:not([hidden])")].map((n) => { const b = n.getBoundingClientRect(); return [b.left - o.left - 6, b.top - o.top - 6, b.right - o.left + 6, b.bottom - o.top + 6]; }); };
       const met = () => { if (hint.hidden) return; hint.hidden = me.met = true; free(); wake(); };
-      play(false); clock(); free();
+      play(!!at.playing); clock(); free();
 
       // the panel can choose somebody too: the sky turns there
       const pick = (p) => { if (p === at.picked) return; at.picked = p; if (p) { over = null; visit(p); } wake(); };
