@@ -164,6 +164,24 @@ for p in line[3:]:
         else: rows = [f"{p['name']} {p['surname']}", spoken(e["date"])] + ([f"Parents {f['h']['name']} and {f['w']['name']}"] if f else [])
         picture(e, f"{book.split(',')[0]}, {book.split(': ')[1]}", rows)
 
+# a few soldiers for "World wars". Nothing here is drawn by chance, so the rest of the sample stays as it was
+PLACES.update({"Bucharest": (44.4268, 26.1025, "Romania"), "Riga": (56.9496, 24.1052, "Latvia"), "Narvik": (68.4385, 17.4272, "Norway")})
+
+
+def soldier(name, born, *moments, fell=None):
+    p = next(q for q in people if (q["name"], q["surname"]) == tuple(name.split()) and q["born"] == born)
+    roll = lambda page: (source("Muster rolls, home regiment"), f"p. {page}", 2)
+    for i, (date, what, place) in enumerate(moments):
+        p["events"].insert(1 + i, {"tag": "EVEN", "what": what, "date": date, "year": int(date[-4:]), "place": place, "cite": roll(born % 100 + i), "note": "", "scan": None})
+    if fell: next(e for e in p["events"] if e["tag"] == "DEAT").update(date=fell[0], year=int(fell[0][-4:]), place=fell[1], cite=roll(born % 100 + 9))
+
+
+soldier("Olaf Oltmers", 1894, ("9 AUG 1914", "Soldier, infantry regiment", "Husum"), ("DEC 1916", "Soldier at the front", "Bucharest"), ("1918", "Prisoner of war", None))
+soldier("Boye Boysen", 1875, ("3 MAR 1915", "Soldier, reserve infantry", "Flensburg"), fell=("3 SEP 1917", "Riga"))
+soldier("Henrik Brinkhus", 1895, ("1 OCT 1916", "Served on a minesweeper of the navy", "Riga"))
+soldier("Detlef Petersen", 1909, ("2 SEP 1940", "Soldier, coastal artillery", "Narvik"), ("AUG 1944", "Missing since the retreat", "Riga"))
+soldier("Leif Tidemand", 1925, ("15 JAN 1943", "Called up to the navy", "Flensburg"), ("MAY 1945", "Prisoner of war", "Bremen"))
+
 g = ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 NOTE Invented sample family. Every person, date and source in this file is made up."]
 
 

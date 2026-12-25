@@ -1,7 +1,7 @@
 # Family chart lab
 
 A workbench for trying out charts of a family tree: fan chart, pedigree, all relatives, how two people are
-connected, lifelines, timeline, map, network, a night sky, surnames, birthdays, the weather at birth, a river of trades,
+connected, lifelines, timeline, map, network, a night sky, surnames, birthdays, the weather at birth, the world wars, a river of trades,
 ages and distances in numbers, a booklet for each person, chronicle, scanned records, evidence and research
 by branch.
 

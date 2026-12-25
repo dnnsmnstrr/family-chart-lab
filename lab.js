@@ -11,7 +11,7 @@
   // people's code, by chart id: {id: source}
   const mine = store.get("mine", {});
   const settings = store.get("options", {});
-  let tree, home, notes = null, weather = null, focus, chosen = null, view = null, cleanup = null, branches, owner = "built-in", caught = [], editing = null, first = "";
+  let tree, home, notes = null, weather = null, wars = null, focus, chosen = null, view = null, cleanup = null, branches, owner = "built-in", caught = [], editing = null, first = "";
   // where the reader had zoomed to, kept while the same chart of the same person is redrawn
   let spot = null;
 
@@ -125,6 +125,8 @@
       notes: tree === home ? notes : null,
       // measured weather by person id, made by tools/make_weather.py
       weather: tree === home ? weather : null,
+      // what is known about soldiers in the world wars, beyond the events in the tree
+      wars: tree === home ? wars : null,
       climate(quiet) { return climate(quiet === "quiet", ctx); },
       redraw: draw,
       /* lets a d3 simulation find its places, then calls done. A long one shows how far it is and leaves the page usable */
@@ -595,7 +597,7 @@
     first = HOST.start || "";
     try {
       const get = (file, how, or) => fetch(file).then((r) => (r.ok ? r[how]() : or)).catch(() => or);
-      const [text, found, measured] = await Promise.all([get(HOST.tree, "text", ""), HOST.notes ? get(HOST.notes, "json", null) : null, HOST.weather ? get(HOST.weather, "json", null) : null, ...files.map((f) => load(`views/${f}.js`))]);
+      const [text, found, measured, served] = await Promise.all([get(HOST.tree, "text", ""), HOST.notes ? get(HOST.notes, "json", null) : null, HOST.weather ? get(HOST.weather, "json", null) : null, HOST.wars ? get(HOST.wars, "json", null) : null, ...files.map((f) => load(`views/${f}.js`))]);
       // scripts arrive in any order; the list decides
       for (const f of files) if (views.has(f)) { const v = views.get(f); views.delete(f); views.set(f, { ...v, file: f }); }
       for (const [id, code] of Object.entries(mine)) try { runCode(code); } catch (e) { console.warn("Your chart " + id + " did not load:", e.message); owner = "built-in"; }
@@ -605,6 +607,7 @@
       home = Gedcom.read(text);
       notes = found;
       weather = measured;
+      wars = served;
       use(home);
       route();
     } catch (e) { console.error(e); $("title").textContent = "The lab did not start"; fail(e, "Reload the page to try again."); }

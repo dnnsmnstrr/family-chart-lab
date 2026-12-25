@@ -3914,6 +3914,15 @@
 2 SOUR @S63@
 3 PAGE p. 36, no. 47
 3 QUAY 3
+1 EVEN Served on a minesweeper of the navy
+2 DATE 1 OCT 1916
+2 PLAC Riga, , , Latvia
+3 MAP
+4 LATI N56.9496
+4 LONG E24.1052
+2 SOUR @S98@
+3 PAGE p. 95
+3 QUAY 2
 1 DEAT
 2 DATE 9 JUL 1964
 2 PLAC Bremen, , , Germany
@@ -4644,6 +4653,29 @@
 4 LONG E9.0511
 2 SOUR @S68@
 3 PAGE sheet 373
+3 QUAY 2
+1 EVEN Soldier, infantry regiment
+2 DATE 9 AUG 1914
+2 PLAC Husum, , , Germany
+3 MAP
+4 LATI N54.4769
+4 LONG E9.0511
+2 SOUR @S98@
+3 PAGE p. 94
+3 QUAY 2
+1 EVEN Soldier at the front
+2 DATE DEC 1916
+2 PLAC Bucharest, , , Romania
+3 MAP
+4 LATI N44.4268
+4 LONG E26.1025
+2 SOUR @S98@
+3 PAGE p. 95
+3 QUAY 2
+1 EVEN Prisoner of war
+2 DATE 1918
+2 SOUR @S98@
+3 PAGE p. 96
 3 QUAY 2
 1 DEAT
 2 DATE 16 JUN 1976
@@ -5736,6 +5768,24 @@
 2 SOUR @S69@
 3 PAGE p. 182, no. 60
 3 QUAY 3
+1 EVEN Soldier, coastal artillery
+2 DATE 2 SEP 1940
+2 PLAC Narvik, , , Norway
+3 MAP
+4 LATI N68.4385
+4 LONG E17.4272
+2 SOUR @S98@
+3 PAGE p. 9
+3 QUAY 2
+1 EVEN Missing since the retreat
+2 DATE AUG 1944
+2 PLAC Riga, , , Latvia
+3 MAP
+4 LATI N56.9496
+4 LONG E24.1052
+2 SOUR @S98@
+3 PAGE p. 10
+3 QUAY 2
 1 DEAT Y
 1 OCCU Bookbinder
 1 FAMC @F109@
@@ -6366,6 +6416,24 @@
 2 SOUR @S96@
 3 PAGE p. 72, no. 24
 3 QUAY 3
+1 EVEN Called up to the navy
+2 DATE 15 JAN 1943
+2 PLAC Flensburg, , , Germany
+3 MAP
+4 LATI N54.7819
+4 LONG E9.4367
+2 SOUR @S98@
+3 PAGE p. 25
+3 QUAY 2
+1 EVEN Prisoner of war
+2 DATE MAY 1945
+2 PLAC Bremen, , , Germany
+3 MAP
+4 LATI N53.0793
+4 LONG E8.8017
+2 SOUR @S98@
+3 PAGE p. 26
+3 QUAY 2
 1 DEAT
 2 DATE 18 MAY 1967
 2 PLAC Flensburg, , , Germany
@@ -6548,7 +6616,24 @@
 2 SOUR @S86@
 3 PAGE p. 225, no. 27
 3 QUAY 3
-1 DEAT Y
+1 EVEN Soldier, reserve infantry
+2 DATE 3 MAR 1915
+2 PLAC Flensburg, , , Germany
+3 MAP
+4 LATI N54.7819
+4 LONG E9.4367
+2 SOUR @S98@
+3 PAGE p. 75
+3 QUAY 2
+1 DEAT
+2 DATE 3 SEP 1917
+2 PLAC Riga, , , Latvia
+3 MAP
+4 LATI N56.9496
+4 LONG E24.1052
+2 SOUR @S98@
+3 PAGE p. 84
+3 QUAY 2
 1 OCCU Baker
 1 FAMC @F121@
 1 FAMS @F127@
@@ -8331,6 +8416,8 @@
 1 TITL Flensburg, Lutheran parish: baptisms, book 9
 0 @S97@ SOUR
 1 TITL Boston arrivals, passenger lists
+0 @S98@ SOUR
+1 TITL Muster rolls, home regiment
 0 @O1@ OBJE
 1 FILE sample/pages/page-01.svg
 2 FORM image/svg+xml
