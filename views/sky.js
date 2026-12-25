@@ -14,7 +14,7 @@ Lab.view({
   },
   draw(ctx) {
     const { d3, tree, focus, options, width, height, el, make, mix, color, select, settle } = ctx;
-    const MOST = 3000, me = this, first = focus.given.replace(/^((Prof|Dr|med)\. )+/, "").split(" ")[0] || focus.short;
+    const MOST = 3000, me = this, first = focus.first;
     const skies = (this.skies ??= new WeakMap()), mine = skies.get(tree) || skies.set(tree, new Map()).get(tree);
     if (mine.has(focus)) return show(mine.get(focus));
     let stop = null;

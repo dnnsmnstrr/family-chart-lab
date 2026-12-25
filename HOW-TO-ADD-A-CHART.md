@@ -60,7 +60,7 @@ Lab.view({
 
 `tree.people` and `tree.families` are lists; `tree.get(id)` finds one person.
 
-- Person: `id, name, short, given, surname, sex` ("M", "F" or ""), `born, died` (years or null), `birth, death`
+- Person: `id, name, short, first, given, surname, sex` ("M", "F" or ""), `born, died` (years or null), `birth, death`
   (events or null), `years, dates` (as text), `living, jobs, events, parents, partners, children, siblings`
   (lists of people), `families`, `proof` (code), `parentDoubt` (text when the link to the parents is only probable), `sources`.
 - Event: `type` ("Birth", "Baptism", "Death", "Burial", "Home", "Event", "Marriage"), `year, month, day` (numbers or null),

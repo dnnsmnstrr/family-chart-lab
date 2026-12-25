@@ -86,7 +86,10 @@
       const given = (m ? m[1] + " " + m[3] : nm?.v || "").trim().replace(/\S+/g, (w) => (w.length > 2 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w));
       const p = { id: r.id.replace(/@/g, ""), given, surname: m ? m[2].trim() : "", sex: val(r, "SEX"), parents: [], partners: [], children: [], siblings: [], families: [], childOf: [] };
       p.name = [p.given, p.surname].filter(Boolean).join(" ") || "Name unknown";
-      p.short = [p.given.replace(/^((Prof|Dr|med)\. )+/, "").split(" ")[0], p.surname].filter(Boolean).join(" ") || "Unknown";
+      // titles are not names
+      const forename = p.given.replace(/^((Prof|Dr|Dipl|med|phil|jur|rer|nat|h|c)\.? |(Dr|Dipl)\.?-Ing\.? )+/, "").split(" ")[0];
+      p.short = [forename, p.surname].filter(Boolean).join(" ") || "Unknown";
+      p.first = forename || p.short;
       const list = [["BIRT", "Birth"], ["CHR", "Baptism"], ["DEAT", "Death"], ["BURI", "Burial"], ["RESI", "Home"], ["EVEN", "Event"]]
         .flatMap(([t, type]) => all(r, t).map((n) => event(n, type)));
       const first = (t) => list.find((e) => e.type === t);

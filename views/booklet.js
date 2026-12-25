@@ -28,7 +28,7 @@ Lab.view({
     const C = ctx.climate("quiet"); // the seasons arrive a moment later and the book is drawn again
 
     /* ---- words ---- */
-    const name = p.given.replace(/^((Prof|Dr|med)\. )+/, "").split(" ")[0] || p.short, and = (list) => (list.length > 1 ? list.slice(0, -1).flatMap((x, i) => (i ? [", ", x] : [x])).concat(" and ", list.at(-1)) : list);
+    const name = p.first, and = (list) => (list.length > 1 ? list.slice(0, -1).flatMap((x, i) => (i ? [", ", x] : [x])).concat(" and ", list.at(-1)) : list);
     const who = (q, text = q.name) => (q.living ? text : make("button", { className: "link", textContent: text, onclick: () => setOption("of", q.id) }));
     const when = (e) => (!e?.year ? "" : e.exact && e.day ? ` on ${e.text}` : e.exact ? ` in ${e.text}` : ` ${e.text}`), where = (e) => (e?.place ? ` in ${e.place.name}` : ""), sure = (e) => (e?.proof === "q" ? " (only probable)" : "");
     const P = (...x) => make("p", {}, ...x), H = (t) => make("h3", { textContent: t }), count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -75,13 +75,13 @@ Lab.view({
     }
     if (left.length) story.push(H("Other pages"), ...left.slice(0, 10).map(picture));
     const line = d3.least(tree.paths(focus, p), (w) => w.length);
-    if (line?.length > 2) story.push(H(`From ${name} to ${line[0].given.split(" ")[0]}`), people([...line].reverse()));
+    if (line?.length > 2) story.push(H(`From ${name} to ${line[0].first}`), people([...line].reverse()));
     const seen = d3.rollup(p.sources, (v) => [...new Set(v.map((s) => s.page).filter(Boolean))], (s) => s.title);
     story.push(H("Sources"), seen.size ? make("ul", { className: "src" }, ...[...seen].map(([title, pages]) => make("li", { textContent: [title, pages.join("; ")].filter(Boolean).join(": ") }))) : P("The tree names no source for this life yet."));
 
     /* ---- the book: the text runs through columns, and two of them (one on a phone) are open at a time ---- */
     const one = width < 760, bw = Math.min(width - (one ? 32 : 144), one ? 520 : 1000), bh = Math.max(230, Math.min(height - 76, one ? 640 : bw * 0.66)), page = one ? bw : bw / 2, pad = one ? 24 : 44;
-    const cover = make("div", { className: "cover" }, make("h3", { textContent: p.name }), P(p.years || "No dates"), up ? P(`${focus.given.split(" ")[0]}'s ${Gedcom.kinship(up, p.sex)}`) : "");
+    const cover = make("div", { className: "cover" }, make("h3", { textContent: p.name }), P(p.years || "No dates"), up ? P(`${focus.first}'s ${Gedcom.kinship(up, p.sex)}`) : "");
     cover.style.height = bh - 2 * pad - 24 + "px";
     const flow = make("div", { className: "flow" }, cover, ...story);
     flow.style.cssText = `width:${bw - 2 * pad}px;height:${bh - 2 * pad - 24}px;column-width:${page - 2 * pad}px;column-gap:${2 * pad}px;--tall:${Math.round((bh - 2 * pad) * 0.62)}px`;

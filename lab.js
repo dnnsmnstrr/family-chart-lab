@@ -270,11 +270,11 @@
       side.replaceChildren(
         make("button", { id: "shut", ariaLabel: "Close", textContent: "×", onclick: () => select(null) }),
         make("h3", { textContent: p.name }),
-        make("p", { textContent: up?.gen ? `${focus.given.split(" ")[0]}'s ${Gedcom.kinship(up.gen, p.sex)}` : "" }),
+        make("p", { textContent: up?.gen ? `${focus.first}'s ${Gedcom.kinship(up.gen, p.sex)}` : "" }),
         make("p", {}, make("small", { textContent: Gedcom.PROOF[p.proof] })),
         ...(p.doubt || p.birth?.doubt || p.death?.doubt ? [make("p", {}, make("small", { textContent: p.doubt || p.birth?.doubt || p.death?.doubt }))] : []),
         p === focus ? "" : make("button", { className: "btn", textContent: "Show this person's family", onclick: () => setFocus(p), style: "margin-top:10px" }),
-        p === focus || !views.has("connection") || (view?.id === "connection" && settings.connection?.to === p.id) ? "" : make("button", { className: "btn", textContent: `Connect with ${focus.given.split(" ")[0]}`, onclick: () => openWith("connection", "to", p), style: "margin-top:8px" }),
+        p === focus || !views.has("connection") || (view?.id === "connection" && settings.connection?.to === p.id) ? "" : make("button", { className: "btn", textContent: `Connect with ${focus.first}`, onclick: () => openWith("connection", "to", p), style: "margin-top:8px" }),
         p.living || !views.has("booklet") || (view?.id === "booklet" && settings.booklet?.of === p.id) ? "" : make("button", { className: "btn", textContent: "Open the booklet", onclick: () => openWith("booklet", "of", p), style: "margin-top:8px" }),
         ...(ways.length > 1 ? [make("details", { style: "margin-top:10px" }, make("summary", { textContent: `${ways.length} family lines lead here` }), ...ways.map((w) => make("p", { style: "margin-top:6px" }, make("small", { textContent: w.slice(1).map((q) => q.short).join(", ") }))))] : []),
         ...(pics.length ? [make("h4", { textContent: pics.length === 1 ? "Scan" : `${pics.length} scans` }), make("div", { className: "strip" }, ...pics.map((s) => make("button", { ariaLabel: s.headline, title: s.headline, onclick: () => openScan(s, pics) }, make("img", { src: s.small, alt: "", loading: "lazy" }))))] : []),
