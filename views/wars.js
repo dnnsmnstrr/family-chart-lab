@@ -1,4 +1,5 @@
-/* The world wars. Map data: Natural Earth, public domain (map-data.js). */
+/* The world wars. Map data: Natural Earth, public domain (map-data.js).
+   A step marked "guess" says only where the man's army was at that time, not where he was himself. */
 Lab.view({
   id: "wars",
   name: "World wars",
@@ -79,6 +80,7 @@ Lab.view({
       row.each(function (m, i) {
         const g = d3.select(this), at = y(i);
         for (const s of m.steps) {
+          if (s.guess) { g.append("line").attr("x1", x(start(s.from))).attr("x2", x(start(s.from))).attr("y1", at - 5).attr("y2", at + 5).attr("stroke", surface).attr("stroke-width", 2); continue; }
           const a = x(start(s.from)), b = x(s.to ? end(s.to) : end(s.from)), span = b - a > 9;
           if (span) g.append("rect").attr("x", a).attr("width", b - a).attr("y", at - 4.5).attr("height", 9).attr("rx", 4.5).attr("fill", m.paint).attr("fill-opacity", s.loose ? 0.35 : 0.8);
           else if (!s.end && !s.grave) g.append("circle").attr("cx", a).attr("cy", at).attr("r", 4.5).attr("fill", m.paint).attr("stroke", surface).attr("stroke-width", 1.5);
@@ -112,27 +114,30 @@ Lab.view({
         const base = g.append("g").attr("transform", "scale(.1)").attr("stroke-linejoin", "round").style("pointer-events", "none");
         const shape = (d, stroke, fill) => base.append("path").attr("d", [].concat(d).join("")).attr("fill", fill).attr("stroke", stroke).attr("stroke-width", 0.8).attr("vector-effect", "non-scaling-stroke");
         shape(M.land, css("water"), css("land")); shape(M.lakes, "none", css("sea"));
-        const way = g.append("g").attr("fill", "none").selectAll("path").data(tracks.flatMap((t) => d3.pairs(t.stops).map(([a, b]) => ({ m: t.m, a: a.at, b: b.at })))).join("path").attr("stroke", (d) => d.m.paint).attr("stroke-width", 2).attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none")
+        const way = g.append("g").attr("fill", "none").selectAll("path").data(tracks.flatMap((t) => d3.pairs(t.stops).map(([a, b]) => ({ m: t.m, a: a.at, b: b.at, guess: b.guess })))).join("path").attr("stroke", (d) => d.m.paint).attr("stroke-width", 2).attr("stroke-dasharray", (d) => (d.guess ? "2 5" : null)).attr("stroke-linecap", "round").attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none")
           .attr("d", ({ a, b }) => `M${a}Q${(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.14} ${(a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.14} ${b}`);
         const mark = g.append("g").selectAll("g").data(stops).join("g");
         mark.append("circle").attr("r", 11).attr("fill", "transparent");
-        mark.filter((s) => !s.end).append("circle").attr("r", (s) => (s.home ? 4 : 5)).attr("fill", (s) => (s.home ? css("land") : s.m.paint)).attr("stroke", (s) => (s.home ? s.m.paint : css("land"))).attr("stroke-width", 2);
+        mark.filter((s) => !s.end).append("circle").attr("r", (s) => (s.home ? 4 : 5)).attr("fill", (s) => (s.home ? css("land") : s.guess ? ctx.mix(s.m.paint, css("land"), 0.55) : s.m.paint)).attr("stroke", (s) => (s.home ? s.m.paint : css("land"))).attr("stroke-width", 2);
         mark.filter((s) => s.end && s.m.end === "died").append("path").attr("d", "M0 -10V9M-6 -4H6").attr("stroke", css("land")).attr("stroke-width", 6).attr("stroke-linecap", "round");
         mark.filter((s) => s.end && s.m.end === "died").append("path").attr("d", "M0 -10V9M-6 -4H6").attr("stroke", ink).attr("stroke-width", 2.6).attr("stroke-linecap", "round");
         mark.filter((s) => s.end && s.m.end === "missing").append("circle").attr("r", 6.5).attr("fill", css("land")).attr("stroke", ink).attr("stroke-width", 2.6);
-        hover(mark, (s) => (s.home ? [s.place, `Home of ${s.m.name}`] : [s.place, s.m.name, when(s)]), () => null).on("click", (e, s) => pick(s.m));
+        hover(mark, (s) => (s.home ? [s.place, `Home of ${s.m.name}`] : [s.place, s.guess ? `Army of ${s.m.name}` : s.m.name, when(s)]), () => null).on("click", (e, s) => pick(s.m));
         // a place is named once, and only where there is room
         const names = g.append("g").style("pointer-events", "none").selectAll("text").data([...d3.group(stops, (s) => s.place).values()].map((v) => ({ ...(v.find((s) => !s.home) || v[0]), men: new Set(v.map((s) => s.m)), weight: v.some((s) => s.end) ? 0 : v.some((s) => !s.home) ? 1 : 2 })).sort((a, b) => a.weight - b.weight)).join("text")
           .attr("font-size", 13).attr("font-weight", 600).attr("paint-order", "stroke").attr("stroke", css("land")).attr("stroke-width", 3.5).attr("stroke-linejoin", "round").text((s) => s.place);
         const place = (t) => {
           mark.attr("transform", (s) => `translate(${s.at}) scale(${1 / t.k})`);
           const taken = [];
-          names.attr("transform", (s) => `translate(${s.at}) scale(${1 / t.k})`).attr("x", 10).attr("y", 5).attr("display", (s) => {
-            const [X, Y] = t.apply(s.at), b = [X, Y - 8, X + 16 + s.place.length * 7.4, Y + 10];
-            if ((now && !s.men.has(now)) || b[0] > MW || b[2] < 0 || taken.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) return "none";
-            taken.push(b);
-            return null;
-          }).each(function (s) { const [X] = t.apply(s.at), left = X + 16 + s.place.length * 7.4 > MW; d3.select(this).attr("x", left ? -10 : 10).attr("text-anchor", left ? "end" : "start"); });
+          names.attr("transform", (s) => `translate(${s.at}) scale(${1 / t.k})`).each(function (s) {
+            const [X, Y] = t.apply(s.at), w = s.place.length * 7.4, free = (b) => b[0] >= 0 && b[2] <= MW && !taken.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+            // right of the point, left of it, below, above: the first with room
+            const spot = (!now || s.men.has(now)) && X > 0 && X < MW && [["start", 10, 5], ["end", -10, 5], ["middle", 0, 21], ["middle", 0, -13]].find(([side, dx, dy]) => {
+              const a = X + dx - (side === "end" ? w : side === "middle" ? w / 2 : 0), b = [a, Y + dy - 13, a + w, Y + dy + 4];
+              return free(b) && taken.push(b);
+            });
+            d3.select(this).attr("display", spot ? null : "none").attr("text-anchor", spot ? spot[0] : "start").attr("x", spot ? spot[1] : 0).attr("y", spot ? spot[2] : 0);
+          });
         };
         const zoom = d3.zoom().scaleExtent([0.004, 40]).filter((e) => (e.type === "wheel" ? e.ctrlKey || e.metaKey || map.classed("held") : !e.button)).on("zoom", (e) => { g.attr("transform", e.transform); place(e.transform); });
         map.call(zoom).on("dblclick.zoom", null).on("pointerdown.held", () => map.classed("held", true)).on("pointerleave.held", () => map.classed("held", false));
@@ -148,13 +153,25 @@ Lab.view({
           way.attr("stroke-opacity", (d) => (!m ? 0.65 : d.m === m ? 1 : 0.12));
           mark.attr("opacity", (s) => (!m || s.m === m ? 1 : 0.15));
           mark.filter((s) => s.m === m).raise();
-          frame(own ? own.stops : near.length ? near : stops, quick);
+          const close = own?.stops.filter((s) => s.lon > -30);
+          frame(own ? (close.length > 1 ? close : own.stops) : near.length ? near : stops, quick);
         };
-        right.append(make("p", { className: "note", textContent: "Open circles are homes, filled ones are places in the war. Drag to move the map, use two fingers or click it first and scroll to zoom." }));
+        this_.find = (m, s) => {
+          const p = xy(s);
+          map.transition().duration(still ? 0 : 700).call(zoom.transform, d3.zoomIdentity.translate(MW / 2, MH / 2).scale(0.35).translate(-p[0], -p[1]));
+          map.node().scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+        };
+        right.append(make("p", { className: "note", textContent: (stops.some((s) => s.guess) ? "Pale points with dotted lines show only where a man’s army was, not the man himself. " : "") + "Open circles are homes, filled ones are places in the war. Drag to move the map, use two fingers or click it first and scroll to zoom." }));
       } else { this_.show = () => {}; right.append(make("p", { className: "note", textContent: "No place is known for any of them." })); }
 
       /* ---- the story of one man ---- */
       let now = null;
+      // the name of the place is a button that finds it on the map
+      const tell = (m, s) => {
+        if (s.lat == null) return [s.text + (s.place && !s.text.includes(s.place) ? ` (${s.place})` : "") + "."];
+        const [before, ...after] = (s.text.includes(s.place) ? s.text : `${s.text} (${s.place})`).split(s.place);
+        return [before, make("button", { className: "link", title: "Show on the map", textContent: s.place, onclick: () => this_.find(m, s) }), after.join(s.place) + "."];
+      };
       function pick(m, quick) {
         now = m; (this_.last ??= {})[n] = m?.name;
         back.attr("fill-opacity", (d) => (d === m ? 0.08 : 0));
@@ -163,7 +180,7 @@ Lab.view({
         if (!m) return story.replaceChildren(make("p", { className: "note", textContent: "Click a name or a place to follow one man through the war." }));
         story.replaceChildren(
           make("h4", {}, m.name, make("small", { textContent: [fate[m.end], ...age(m)].join(", ") })),
-          make("ol", {}, ...m.steps.map((s) => make("li", {}, make("time", { textContent: when(s) }), make("div", {}, s.text + (s.place && !s.text.includes(s.place) ? ` (${s.place})` : "") + ".", make("small", { textContent: s.source }))))),
+          make("ol", {}, ...m.steps.map((s) => make("li", {}, make("time", { textContent: when(s) }), make("div", {}, ...tell(m, s), make("small", {}, s.link ? make("a", { href: s.link, target: "_blank", rel: "noopener", textContent: s.source }) : s.source))))),
           m.doubt ? make("p", { className: "note", textContent: m.doubt }) : "",
           make("div", { className: "row" }, m.person ? make("button", { className: "btn", textContent: "Open the person", onclick: () => select(m.person) }) : "", make("button", { className: "btn", textContent: "Show everybody", onclick: () => pick(null) })));
       }
