@@ -4,8 +4,9 @@ Lab.view({
   name: "Timeline",
   about: "Births, marriages and deaths by decade. Click a decade to list what happened in it, or choose the list for every event in the tree, one after the other.",
   icon: "M4 20V13M9 20V7M14 20V10M19 20V4M3 20h18",
+  contents: (options) => options.view === "list",
   options: { view: { label: "View", choices: { chart: "Decades", list: "List" }, value: "chart" }, who: { label: "Show", choices: { ancestors: "Ancestors", all: "Everybody" }, value: "all" } },
-  draw({ d3, tree, focus, options, width, height, el, make, color, series, hover, page, legend, empty, soft, grid, select, setOption, surface, ink }) {
+  draw({ d3, tree, focus, options, width, height, el, make, color, series, hover, page, legend, empty, soft, grid, select, contents, setOption, surface, ink }) {
     const own = new Set(tree.ancestors(focus).map((a) => a.person)), types = ["Birth", "Marriage", "Death"], tint = d3.scaleOrdinal(types, series);
     if (options.view === "list") {
       // inside a year, "before 1850" comes first and "after 1850" last. Events without a year stand at the end
@@ -19,9 +20,12 @@ Lab.view({
         make("span", {}, make("i", { style: `background:${color(own.has(e.person) ? e.person : e.other || e.person)}` }), ...[e.person, e.other].filter(Boolean).flatMap((p, i) => [i ? " and " : "", make("button", { className: "link", textContent: p.name, onclick: () => select(p) })])),
         make("span", { textContent: e.place?.name || "", title: e.place?.full || "" }));
       const box = make("div", { className: "dated" }, make("p", { textContent: `${all.length.toLocaleString("en")} events, ${all.filter((e) => !e.year).length.toLocaleString("en")} of them without a date, at the end.` }));
+      const parts = [];
       for (const [decade, list] of d3.group(all, (e) => (e.year ? Math.floor(e.year / 10) * 10 : null)))
-        box.append(make("section", {}, make("h3", {}, decade === null ? "No date" : decade + "s", make("small", { textContent: list.length })), make("ul", {}, ...list.map(row))));
+        parts.push({ label: decade === null ? "No date" : decade + "s", note: list.length, el: make("section", { style: all.length > 5000 ? `content-visibility:auto;contain-intrinsic-size:auto ${list.length * 33 + 60}px` : "" }, make("h3", {}, decade === null ? "No date" : decade + "s", make("small", { textContent: list.length })), make("ul", {}, ...list.map(row))) });
+      box.append(...parts.map((p) => p.el));
       el.append(box);
+      contents(parts);
       return;
     }
     const events = tree.events().filter((e) => types.includes(e.type) && e.year && (options.who === "all" || own.has(e.person)));

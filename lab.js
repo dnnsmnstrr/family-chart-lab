@@ -107,10 +107,11 @@
   const ready = () => { if (!loading) $("busy").hidden = true; };
 
   /* ---------- what a chart gets ---------- */
+  const RAIL = 176, listed = () => { const c = view?.contents, on = typeof c === "function" ? c(settings[view.id]) : c; return !!on && $("stage").clientWidth >= 760; };
   function context() {
     const el = $("stage"), col = colours(), used = { key: col.key };
     const ctx = {
-      el, d3, tree, focus, width: el.clientWidth, height: el.clientHeight, options: settings[view.id] || {},
+      el, d3, tree, focus, width: el.clientWidth - (listed() ? RAIL : 0), height: el.clientHeight, options: settings[view.id] || {},
       color: col.of, inkOn, mix, proofWords: Gedcom.PROOF, proofColor: (k) => css("p-" + k),
       ink: css("ink"), soft: css("soft"), line: css("line"), grid: css("grid"), surface: css("bg"), panel: css("panel"), series: [0, 1, 2, 3].map((i) => css("b" + i)), css,
       select, setFocus, openScan,
@@ -172,6 +173,50 @@
       },
       /* a drawing with a fixed height, which scrolls when it is taller than the stage */
       page(height) { return d3.select(el).append("svg").attr("width", ctx.width).attr("height", Math.max(height, 10)); },
+      /* a table of contents for a long page: [{ label, note, el }]. It stands beside the page, or above it on a small screen */
+      contents(entries) {
+        if (entries.length < 3) return;
+        const beside = listed(), nav = make("div", { className: "toc", role: "navigation", ariaLabel: "Contents" }), body = make("div");
+        const links = entries.map((e) => make("button", { onclick: () => {
+          // sections that were never on screen get their real height on the way there
+          const go = () => { el.scrollTop += e.el.getBoundingClientRect().top - el.getBoundingClientRect().top - (beside ? 0 : nav.offsetHeight) - (e.gap || 0); };
+          go(); requestAnimationFrame(() => { go(); requestAnimationFrame(() => { go(); follow(e); }); });
+        } }, e.label, e.note != null ? make("small", { textContent: e.note }) : ""));
+        body.append(...el.childNodes);
+        nav.append(...links);
+        if (beside) nav.style.maxHeight = el.clientHeight + "px";
+        el.append(make("div", { className: "read" + (beside ? " beside" : "") }, nav, body));
+        let now = null;
+        const follow = (to) => {
+          const top = el.getBoundingClientRect().top + (beside ? 0 : nav.offsetHeight) + 40;
+          // sections side by side in columns have no order to follow
+          const tops = entries.map((e) => e.el.getBoundingClientRect().top);
+          if (!to && tops.some((t, i) => i && t < tops[i - 1])) { links.forEach((b) => b.removeAttribute("aria-current")); now = null; return; }
+          const at = to || (el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2 ? entries.at(-1) : entries.findLast((e, i) => tops[i] <= top)) || entries[0];
+          if (at === now) return;
+          now = at;
+          links.forEach((b, i) => (entries[i] === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+          // only the contents scroll here, not the page
+          const b = links[entries.indexOf(at)];
+          if (beside) nav.scrollTop = b.offsetTop - nav.clientHeight / 2; else nav.scrollLeft = b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2;
+        };
+        let held = 0, due = 0;
+        el.onscroll = () => { if (!due) due = requestAnimationFrame(() => { due = 0; keep(); if (performance.now() > held) follow(); }); };
+        for (const b of links) b.addEventListener("click", () => { held = performance.now() + 150; });
+        requestAnimationFrame(() => follow());
+        // when the page is drawn again in another width, the reader stays in the same place: [entry, how far through it]
+        const line = () => el.getBoundingClientRect().top + (beside ? 0 : nav.offsetHeight), tall = (i) => (entries[i + 1]?.el.getBoundingClientRect().top ?? body.getBoundingClientRect().bottom) - entries[i].el.getBoundingClientRect().top;
+        const wide = el.clientWidth;
+        const keep = () => {
+          if (el.clientWidth !== wide) return; // the rows have already moved
+          const i = entries.findLastIndex((e) => e.el.getBoundingClientRect().top <= line() + 1);
+          ctx._place = i < 0 ? null : [entries[i].label, (line() - entries[i].el.getBoundingClientRect().top) / (tall(i) || 1)];
+        };
+        ctx._return = ([label, part]) => {
+          const i = entries.findIndex((e) => e.label === label);
+          if (i >= 0) el.scrollTop += entries[i].el.getBoundingClientRect().top - line() + part * tall(i);
+        };
+      },
       /* a sentence in place of a chart that has nothing to show */
       empty(text) { el.replaceChildren(make("div", { className: "msg", textContent: text })); },
       _used: used,
@@ -198,7 +243,8 @@
     untip();
     try { cleanup?.(); } catch { /* a chart's own clean-up */ }
     cleanup = null;
-    const scrolled = $("stage").scrollTop;
+    const scrolled = $("stage").scrollTop, place = drawn?._view === view && scrolled ? drawn._place : null;
+    $("stage").onscroll = null;
     $("stage").replaceChildren();
     $("stage").classList.toggle("bleed", !!view.bleed);
     const opt = (settings[view.id] ??= {});
@@ -210,12 +256,14 @@
     controls();
     size = $("stage").clientWidth + "x" + $("stage").clientHeight; // drawn for this size, see the observer below
     const ctx = drawn = context();
+    ctx._view = view;
     try {
       const done = view.draw(ctx);
       if (typeof done === "function") cleanup = done;
       $("key").replaceChildren(...ctx._used.key.map(([c, t]) => { const i = make("i"); i.style.background = c; if (c === "transparent") i.style.boxShadow = "inset 0 0 0 1px currentColor"; return make("span", {}, i, t); }));
       mark();
       $("stage").scrollTop = scrolled;
+      if (place) ctx._return?.(place);
     } catch (e) { console.error(e); fail(e, BROKEN); }
     if (!ctx._waiting) ready();
   }

@@ -4,13 +4,14 @@ Lab.view({
   name: "In numbers",
   about: "How old they grew, how old they were as parents, how far apart couples were born, how many children they had, the months of births, weddings and deaths, and the favourite first names.",
   icon: "M4 20V4M4 20h16M8 15v1M11 9v1M14 12v1M17 6v1",
+  contents: true,
   options: { who: { label: "Show", choices: { all: "Everybody", ancestors: "Ancestors" }, value: "all" } },
-  draw({ d3, tree, focus, options, width, el, make, color, series, hover, ink, soft, grid, surface, select }) {
+  draw({ d3, tree, focus, options, width, el, make, color, series, hover, ink, soft, grid, surface, select, contents }) {
     const own = new Set(tree.ancestors(focus).map((a) => a.person)), ok = (p) => options.who === "all" || own.has(p);
     // living people stay out: nothing is worked out about them
     const people = tree.people.filter((p) => !p.living && ok(p)), W = width - 32, L = 34, wrap = make("div", { className: "nums" });
     el.append(wrap);
-    const part = (title, ...text) => wrap.append(make("h3", { textContent: title }), make("p", { className: "say" }, ...text)), note = (t) => wrap.append(make("p", { className: "note", textContent: t }));
+    const parts = [], part = (title, ...text) => wrap.append(parts[parts.push({ label: title, el: make("h3", { textContent: title }) }) - 1].el, make("p", { className: "say" }, ...text)), note = (t) => wrap.append(make("p", { className: "note", textContent: t }));
     const link = (p) => make("button", { className: "link", textContent: p.short, onclick: () => select(p) });
     const at = (e) => (e?.year && e.exact ? e.year + (e.month ? (e.month - 1) / 12 + (e.day || 15) / 365 : 0.5) : null), whole = (n) => Math.max(0, Math.floor(n + 0.02));
     const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -119,5 +120,6 @@ Lab.view({
     }
     if (!wrap.children.length) wrap.append(make("p", { className: "say", textContent: "There are too few dates here to say anything. Show everybody, or open a larger tree." }));
     else note("Living people are left out of everything on this page.");
+    contents(parts);
   },
 });

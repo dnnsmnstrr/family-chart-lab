@@ -4,8 +4,9 @@ Lab.view({
   name: "River of trades",
   about: "What the family lived from. The wider the stream, the more of them did that kind of work at the time.",
   icon: "M3 7c4-3 6 3 10 0s5-1 8-1M3 12c4-2 6 2 10 0s5-1 8-1M3 18c4-4 6 2 10-1s5 0 8 0",
+  contents: true,
   options: { who: { label: "Show", choices: { all: "Everybody", ancestors: "Ancestors" }, value: "all" } },
-  draw({ d3, tree, focus, options, width, height, el, make, series, mix, ink, soft, grid, surface, hover, select, legend, empty }) {
+  draw({ d3, tree, focus, options, width, height, el, make, series, mix, ink, soft, grid, surface, hover, select, legend, contents, empty }) {
     legend([]);
     // the first group with a matching word wins. English and German, with the endings left open
     const KINDS = [
@@ -69,5 +70,6 @@ Lab.view({
       dot.style.background = KINDS[k][1];
       return make("section", { id: "trade" + k }, make("h3", {}, dot, KINDS[k][0], make("small", { textContent: them.length })), make("ul", {}, ...them.map((w) => make("li", {}, make("button", { className: "link", textContent: w.person.short, onclick: () => select(w.person) }), " ", make("small", { textContent: [w.person.years, w.person.jobs.join("; ")].filter(Boolean).join(", ") })))));
     })));
+    contents([...(dated.length > 1 ? [{ label: "The river", el: wrap }] : []), ...[...wrap.querySelectorAll(".cols section")].map((s) => ({ label: s.querySelector("h3").childNodes[1].textContent, note: s.querySelector("h3 small").textContent, el: s }))]);
   },
 });

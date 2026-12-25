@@ -3,12 +3,13 @@ Lab.view({
   name: "Chronicle",
   about: "The family's history from top to bottom, with the page it was found on. The sentences are written from the facts in the tree.",
   icon: "M5 4v16M5 7h.01M9 6h11M9 10h7M9 15h11M9 19h7",
+  contents: true,
   options: {
     what: { label: "Show", choices: { scans: "With scan", marriages: "Marriages", all: "Everything" }, value: "scans" },
     who: { label: "Of", choices: { ancestors: "Ancestors", all: "Everybody" }, value: "ancestors" },
     order: { label: "Start with", choices: { old: "Oldest", "new": "Newest" }, value: "old" },
   },
-  draw({ d3, tree, focus, options, el, make, color, select, openScan, headline, empty }) {
+  draw({ d3, tree, focus, options, el, make, color, select, openScan, headline, contents, empty }) {
     const own = new Set(tree.ancestors(focus).map((a) => a.person)), ok = (e) => options.who === "all" || own.has(e.person) || own.has(e.other);
     const scans = tree.scans(), of = (e) => scans.find((s) => s.main.some((m) => m.person === e.person && m.type === e.type && m.text === e.text));
     const kinds = options.what === "marriages" ? ["Marriage"] : ["Marriage", "Birth", "Death", "Event"];
@@ -30,13 +31,18 @@ Lab.view({
       return `${when(e)}.${sure}`;
     }
     let last = null;
+    const decades = new Map();
     el.append(make("div", { className: "chron" }, ...events.map((e) => {
       const people = [e.person, e.other].filter(Boolean), text = make("div", { className: "t" + (e.scan ? "" : " none") }, make("h3", { textContent: headline([e]) }), make("p", { textContent: tell(e) }),
         make("small", {}, ...people.flatMap((p, i) => [i ? ", " : "", make("button", { className: "link", textContent: p.name, onclick: () => select(p) }), p.years ? " " + p.years : ""])));
       const row = make("section", {}, make("div", { className: "y", textContent: e.year === last ? "" : e.year }), e.scan ? make("button", { className: "p", ariaLabel: "Open the scan", onclick: () => openScan(e.scan) }, make("img", { src: e.scan.small, alt: "", loading: "lazy" })) : "", text);
       row.style.setProperty("--dot", color(own.has(e.person) ? e.person : e.other || e.person));
       last = e.year;
+      const d = Math.floor(e.year / 10) * 10;
+      if (!decades.has(d)) decades.set(d, { label: d + "s", note: 0, el: row });
+      decades.get(d).note++;
       return row;
     })));
+    contents([...decades.values()]);
   },
 });
