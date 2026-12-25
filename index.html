@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A colourful fan chart of an invented family, next to the name Family chart lab">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A workbench for trying out visualizations of one family tree. Pick a chart from the list, such as a fan chart, pedigree, lifelines, timeline, map, network, weather at birth, river of trades, booklets, chronicle, wall of scanned records or research progress by branch, choose whose family to look at and what the colours mean, and click anyone for dates and sources. New charts can be pasted in and run in the page, and any GEDCOM file can be opened. Looks like a clean modern app with a sidebar. Also: genealogy visualization playground, family tree charts, D3 gallery.">
+<meta name="claude:search" content="A workbench for trying out visualizations of one family tree. Pick a chart from the list, such as a fan chart, pedigree, lifelines, timeline, map, network, night sky, weather at birth, river of trades, booklets, chronicle, wall of scanned records or research progress by branch, choose whose family to look at and what the colours mean, and click anyone for dates and sources. New charts can be pasted in and run in the page, and any GEDCOM file can be opened. Looks like a clean modern app with a sidebar. Also: genealogy visualization playground, family tree charts, D3 gallery.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Schibsted Grotesk";font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -77,7 +77,7 @@ main{grid-area:main;display:flex;flex-direction:column;position:relative}
 .fit{position:absolute;right:var(--in);bottom:16px;z-index:3}
 .msg{padding:16px;max-width:62ch}.msg pre{white-space:pre-wrap;background:var(--panel);padding:12px;border-radius:8px;font-size:13px}
 aside{grid-area:side;width:320px;border-left:1px solid var(--line);overflow:auto;padding:18px 24px 24px}
-aside h3{font-size:20px;line-height:1.15;letter-spacing:-.01em;font-weight:650;padding-right:36px}
+aside .btn{margin-right:8px}aside h3{font-size:20px;line-height:1.15;letter-spacing:-.01em;font-weight:650;padding-right:36px}
 aside h4{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--soft)}aside ul{margin:0;padding:0;list-style:none}aside li{padding:3px 0;overflow-wrap:anywhere}aside small{color:var(--soft);font-size:13px}
 #shut{position:sticky;top:0;float:right;border:0;background:var(--bg);width:var(--h);height:var(--h);padding:0;font-size:20px;margin:-6px -12px 0 0}
 #tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 11px;font-size:14px;max-width:280px;line-height:1.35}#tip b{display:block}
@@ -103,6 +103,10 @@ aside h4{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--soft)}asid
 .cover{display:flex;flex-direction:column;justify-content:center;break-after:column}.cover h3{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}.cover p{font-size:18px;margin:0}
 .flow .pic{display:block;width:100%;border:0;background:none;padding:0;margin:8px 0 12px;text-align:start;break-inside:avoid}.flow .pic img{display:block;max-width:100%;max-height:var(--tall);border-radius:3px;margin-bottom:4px}.plate{display:block;width:100%;max-height:var(--tall);background:var(--sea);border:1px solid var(--line);border-radius:4px;margin:4px 0 8px;break-inside:avoid}
 .folio{position:absolute;left:0;right:0;bottom:18px;display:flex;color:var(--soft);font-size:13px;pointer-events:none}.folio span{flex:1;text-align:center}.turn{display:flex;align-items:center;gap:8px}.turn{flex-wrap:wrap;justify-content:center}.turn span{min-width:72px;text-align:center;font-variant-numeric:tabular-nums;color:var(--soft)}.turn .btn{min-width:var(--h)}.turn .btn:disabled{opacity:.4;cursor:default}
+.sky{position:relative;height:100%;color-scheme:dark;color:#eef2ff;background:#070a1c;overflow:hidden}.sky canvas{display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.sky canvas:focus-visible{outline-offset:-3px;outline-color:#9db9ff}
+.sky .btn{background:#1b2450e6;border-color:#39467f;color:#eef2ff;padding:0;width:var(--h);font-size:18px;display:grid;place-items:center;flex:none}.sky .btn:hover{border-color:#8fa3e6}.sky .btn svg{width:20px;height:20px;fill:currentColor}.sky .side{position:absolute;top:12px;right:var(--in);display:grid;gap:6px}
+.sky .foot{position:absolute;left:var(--in);right:var(--in);bottom:14px;pointer-events:none}.sky .foot>*{pointer-events:auto}.sky .tipline{pointer-events:none;color:#c3cdef;font-size:14px;margin-bottom:10px;text-shadow:0 0 6px #070a1c}
+.sky .years{display:flex;align-items:center;gap:12px;max-width:760px}.sky .years input{flex:1;width:0;accent-color:#ffd587}.sky output{width:176px;font-size:13.5px;line-height:1.3;color:#c3cdef;text-shadow:0 0 6px #070a1c}.sky output b{display:block;font-size:16px;color:#fff}.sky output span{display:block}
 @media(prefers-reduced-motion:reduce){.flow{transition:none}.wall img{transition:none}}
 @media(max-width:900px){.prog summary{grid-template-columns:16px minmax(0,1fr)}.prog summary>*{grid-column:2}.prog .cols{grid-template-columns:minmax(0,1fr)}}
 .drop{outline:3px dashed var(--b0);outline-offset:-8px}
@@ -125,6 +129,7 @@ aside{top:auto;left:0;width:auto;max-height:58dvh;padding:16px var(--pad) 24px;b
 #scan{grid-template:minmax(0,1fr) 46%/minmax(0,1fr)}#scan .txt{padding:14px 16px 24px}
 .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.wall img{height:110px}
 .chron section{grid-template-columns:46px minmax(0,1fr)}.chron section::before{left:57px}.chron section::after{left:54px}.chron .y{font-size:18px;line-height:24px}.chron .p{grid-column:2;grid-row:2;margin-top:8px}.chron .t,.chron .none{grid-column:2}
+.sky output{width:112px}.sky .years{gap:10px}
 .prog .cols{padding-left:0}}
 @media(min-width:360px) and (max-width:700px){#opts:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}#opts:has(>:nth-child(3)) select{padding:0 20px 0 8px;background-position:right 6px center}}
 </style></head><body>

@@ -1,7 +1,7 @@
 # Family chart lab
 
 A workbench for trying out charts of a family tree: fan chart, pedigree, all relatives, how two people are
-connected, lifelines, timeline, map, network, surnames, birthdays, the weather at birth, a river of trades,
+connected, lifelines, timeline, map, network, a night sky, surnames, birthdays, the weather at birth, a river of trades,
 ages and distances in numbers, a booklet for each person, chronicle, scanned records, evidence and research
 by branch.
 
@@ -48,6 +48,7 @@ real family data can't be published by accident. `tools/make_card.cjs` draws the
 - [Topola](https://github.com/PeWu/topola) and its [viewer](https://pewu.github.io/topola-viewer/): the idea for "All relatives".
 - [Storigin](https://github.com/etienne0101/storigin) (Apache 2.0): the ideas for "Weather at birth", "River of trades",
   "In numbers", "Every life" and "Booklet", and the packed climate data. The code of the charts is our own.
+- [Ancestella](https://ancestella.com/sky/): the idea for "Night sky". The design and the code are our own.
 - [Kinship Bloom](https://createwithhao.github.io/app-kinship-bloom/?lang=en): the idea for "Connection".
 - [Tyler Beauchamp's family tree video](https://x.com/TylerJBeauchamp/status/2135126507156906114): the ideas for
   "Scans", "Chronicle" and the fuller panel about a person.

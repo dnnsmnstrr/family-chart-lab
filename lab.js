@@ -113,7 +113,13 @@
       el, d3, tree, focus, width: el.clientWidth, height: el.clientHeight, options: settings[view.id] || {},
       color: col.of, inkOn, mix, proofWords: Gedcom.PROOF, proofColor: (k) => css("p-" + k),
       ink: css("ink"), soft: css("soft"), line: css("line"), grid: css("grid"), surface: css("bg"), panel: css("panel"), series: [0, 1, 2, 3].map((i) => css("b" + i)), css,
-      select, setFocus, openScan, make, headline: Gedcom.headline, legend(items) { used.key = items; },
+      select, setFocus, openScan,
+      // for charts drawn on a canvas: who is open in the side panel, a call when that changes, and the middle of what the panel leaves free
+      chosen: () => chosen, onSelect(f) { ctx._select = f; },
+      middle() {
+        const a = el.getBoundingClientRect(), b = $("side").getBoundingClientRect(), over = !$("side").hidden && b.left < a.right - 1 && b.top < a.bottom;
+        return !over ? [ctx.width / 2, ctx.height / 2] : b.left <= a.left ? [ctx.width / 2, Math.max(60, b.top - a.top) / 2] : [(b.left - a.left) / 2, ctx.height / 2];
+      }, make, headline: Gedcom.headline, legend(items) { used.key = items; },
       // the research notes belong to the family that came with the page
       notes: tree === home ? notes : null,
       // measured weather by person id, made by tools/make_weather.py
@@ -179,7 +185,7 @@
   }
 
   const BROKEN = "This chart stopped with an error. The other charts still work.";
-  let turn = 0;
+  let turn = 0, drawn = null;
   /* a large tree can keep the browser busy, so the reader is told first */
   function draw() {
     if (!view || !tree || loading) return; // a file being opened draws once it is there
@@ -203,7 +209,7 @@
     }
     controls();
     size = $("stage").clientWidth + "x" + $("stage").clientHeight; // drawn for this size, see the observer below
-    const ctx = context();
+    const ctx = drawn = context();
     try {
       const done = view.draw(ctx);
       if (typeof done === "function") cleanup = done;
@@ -283,6 +289,7 @@
       side.scrollTop = 0;
     }
     if (before === side.hidden || innerWidth <= 1000) mark();
+    try { drawn?._select?.(p); } catch (e) { console.error(e); }
   }
   /* opens a chart that is about a second person */
   function openWith(id, option, p) {

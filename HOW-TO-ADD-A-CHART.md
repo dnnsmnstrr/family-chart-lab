@@ -45,6 +45,7 @@ Lab.view({
 | `page(height)` | gives an SVG as wide as the stage, which scrolls when it is taller |
 | `hover(marks, text, person)` | adds tooltip, click and keyboard to a D3 selection. `text(d)` gives a person or a list of lines; `person(d)` gives who opens in the side panel |
 | `select(person)`, `setFocus(person)` | open the side panel, or show another person's family |
+| `chosen()`, `onSelect(f)`, `middle()` | for charts on a canvas: who is open in the side panel, a call `f(person or null)` when that changes, and the middle `[x, y]` of the part of the stage that the panel leaves free |
 | `openScan(scan, list)` | open a saved page in the viewer; `list` is what the arrows step through |
 | `settle(simulation, ticks, done)` | runs a D3 force simulation and then calls `done`, where the drawing belongs. A long one shows its progress. Leave people out above about 3,000 and say so |
 | `make(tag, properties, ...children)` | an HTML element, for charts made of text and pictures |
