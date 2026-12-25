@@ -4887,6 +4887,15 @@
 2 SOUR @S70@
 3 PAGE p. 109, no. 4
 3 QUAY 3
+1 EVEN Killed in an air raid
+2 DATE 21 FEB 1943
+2 PLAC Bremen, , , Germany
+3 MAP
+4 LATI N53.0793
+4 LONG E8.8017
+2 SOUR @S99@
+3 PAGE p. 68
+3 QUAY 2
 1 DEAT
 2 DATE 21 FEB 1943
 2 PLAC Bremen, , , Germany
@@ -8418,6 +8427,8 @@
 1 TITL Boston arrivals, passenger lists
 0 @S98@ SOUR
 1 TITL Muster rolls, home regiment
+0 @S99@ SOUR
+1 TITL Bremen town archive: air raid victims
 0 @O1@ OBJE
 1 FILE sample/pages/page-01.svg
 2 FORM image/svg+xml

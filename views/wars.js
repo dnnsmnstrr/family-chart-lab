@@ -3,9 +3,9 @@
 Lab.view({
   id: "wars",
   name: "World wars",
-  about: "Who of the family was a soldier in the two world wars, who did not come back, and about whom nothing is known.",
+  about: "Who of the family was a soldier in the two world wars, who did not come back, who died as a civilian, and about whom nothing is known.",
   icon: "M5 21V4M5 5h12l-3 4 3 4H5",
-  options: { war: { label: "War", choices: { 1: "First, 1914 to 1918", 2: "Second, 1939 to 1945" }, value: "1" } },
+  options: { war: { label: "War", choices: { 1: "First, 1914 to 1918", 2: "Second, 1939 to 1945" }, value: "1" }, who: { label: "Show", choices: { soldiers: "Soldiers", civilians: "Civilians", both: "Both" }, value: "soldiers" } },
   draw(ctx) {
     const this_ = this;
     const { d3, tree, options, width, el, make, color, css, hover, select, wars, legend, ink, soft, grid, surface } = ctx;
@@ -17,17 +17,21 @@ Lab.view({
     const start = (s) => { const [y, m = 1, d = 1] = s.split("-").map(Number); return new Date(y, m - 1, d); };
     const end = (s) => { const [y, m, d] = s.split("-").map(Number); return d ? new Date(y, m - 1, d + 1) : m ? new Date(y, m, 1) : new Date(y + 1, 0, 1); };
     const MONTH = "January February March April May June July August September October November December".split(" ");
-    const say = (s) => { const [y, m, d] = s.split("-").map(Number); return [d, m && MONTH[m - 1], y].filter(Boolean).join(" "); };
-    const when = (s) => (s.loose ? "Around " : "") + (s.to ? `${say(s.from)} to ${say(s.to)}` : say(s.from));
+    const date = (s) => { const [y, m, d] = s.split("-").map(Number); return [d, m && MONTH[m - 1], y].filter(Boolean).join(" "); };
+    const when = (s) => (s.loose ? "Around " : "") + (s.to ? `${date(s.from)} to ${date(s.to)}` : date(s.from));
 
     /* ---- who is known ---- */
     // without notes the tree itself is read: events that sound like a soldier's life, in English or German
     const SOLDIER = /soldier|infantry|regiment|\bnavy\b|\barmy\b|air force|minesweeper|prisoner of war|killed in action|missing (in action|since)|\bsoldat|gefallen|vermisst|kriegsgefangen|wehrmacht|luftwaffe/i;
+    const RAID = /air raid|bombing|bombed|luftangriff|bombenangriff|fliegerangriff/i;
     const stamp = (e) => [e.year, e.month, e.month && e.day].filter(Boolean).map((v) => String(v).padStart(2, "0")).join("-");
     const spot = (e) => (e.place ? { place: e.place.name, lat: e.place.lat, lon: e.place.lon } : {});
     const read = () => tree.people.filter((p) => !p.living).flatMap((p) => {
       const found = p.events.filter((e) => e.type === "Event" && e.year >= first && e.year <= last + 5 && SOLDIER.test(e.what));
-      if (!found.length) return [];
+      if (!found.length) {
+        const raid = p.died >= first && p.died <= last && p.events.find((e) => e.type === "Event" && e.year === p.died && RAID.test(e.what));
+        return raid ? [{ id: p.id, civilian: true, end: "died", doubt: raid.doubt || "", home: p.birth?.place?.lat != null ? spot(p.birth) : null, steps: [{ from: stamp(raid), text: raid.what, source: raid.sources[0]?.title || "No source in the tree", loose: !raid.exact, end: true, ...spot(raid) }] }] : [];
+      }
       const fell = p.death && p.died >= first && p.died <= last ? p.death : null, title = (e) => e.sources[0]?.title || "No source in the tree";
       const steps = found.map((e) => ({ from: stamp(e), text: e.what, source: title(e), loose: !e.exact, ...spot(e) }));
       if (fell) steps.push({ from: stamp(fell), text: "Died during the war", source: title(fell), end: true, ...spot(fell) });
@@ -35,27 +39,30 @@ Lab.view({
       if (lost && !fell) steps[found.indexOf(lost)].end = true;
       return [{ id: p.id, end: fell ? "died" : lost ? "missing" : p.died > last ? "home" : "open", doubt: found.map((e) => e.doubt).find(Boolean) || "", home: p.birth?.place?.lat != null ? spot(p.birth) : null, steps: d3.sort(steps, (s) => start(s.from)) }];
     });
-    const men = (wars ? wars.people.filter((m) => m.war === n) : read()).map((m) => {
+    const all = (wars ? wars.people.filter((m) => m.war === n) : read()).map((m) => {
       const person = tree.get(m.id) || null, kin = person || tree.get(m.like);
-      return { ...m, person, name: person ? person.short : m.name, paint: kin ? color(kin) : soft, a: start(m.steps[0].from), b: d3.max(m.steps, (s) => (s.to ? end(s.to) : start(s.from))) };
+      return { ...m, person, name: m.name || person?.short, paint: kin ? color(kin) : soft, a: start(m.steps[0].from), b: d3.max(m.steps, (s) => (s.to ? end(s.to) : start(s.from))) };
     }).filter((m) => m.name);
-    men.sort((p, q) => p.a - q.a || p.b - q.b);
-    const fell = men.filter((m) => m.end === "died"), missing = men.filter((m) => m.end === "missing"), home = men.filter((m) => m.end === "home"), lost = men.filter((m) => m.end === "open");
+    all.sort((p, q) => !!p.civilian - !!q.civilian || p.a - q.a || p.b - q.b);
+    const army = options.who === "civilians" ? [] : all.filter((m) => !m.civilian), others = options.who === "soldiers" ? [] : all.filter((m) => m.civilian), men = [...army, ...others];
+    const fell = army.filter((m) => m.end === "died"), missing = army.filter((m) => m.end === "missing"), home = army.filter((m) => m.end === "home"), lost = army.filter((m) => m.end === "open");
 
     /* ---- who could have been called up ---- */
-    const known = new Set(men.map((m) => m.person)), YOUNG = 17, OLD = 45;
-    const open = d3.sort(tree.people.filter((p) => p.sex === "M" && !p.living && p.born && !known.has(p) && last - p.born >= YOUNG && first - p.born <= OLD && !(p.died && p.died < first)), (p) => p.born);
+    const known = new Set(all.map((m) => m.person)), YOUNG = 17, OLD = 45;
+    const open = options.who === "civilians" ? [] : d3.sort(tree.people.filter((p) => p.sex === "M" && !p.living && p.born && !known.has(p) && last - p.born >= YOUNG && first - p.born <= OLD && !(p.died && p.died < first)), (p) => p.born);
 
+    legend([]);
     const wrap = make("div", { className: "nums wars" });
     el.append(wrap);
-    if (!men.length && !open.length) return ctx.empty(`Nobody in this tree is known to have been of age for the ${WAR.name}.`);
-    const words = [];
-    if (men.length) {
-      words.push(`${men.length === 1 ? "One man" : men.length + " men"} of the family ${men.length === 1 ? "is" : "are"} known to have been caught up in the ${WAR.name}.`);
+    if (!men.length && !open.length && options.who !== "civilians") return ctx.empty(`Nobody in this tree is known to have been of age for the ${WAR.name}.`);
+    const say = [], cap = (t) => t[0].toUpperCase() + t.slice(1);
+    if (army.length) {
       const parts = [fell.length && `${fell.length} died`, missing.length && `${missing.length} went missing`, home.length && `${home.length} came home`, lost.length && `the tree does not say what became of ${lost.length}`].filter(Boolean), end = parts.pop();
-      words.push(`${parts.length ? parts.join(", ") + " and " : ""}${end}.`);
-    } else words.push(`The tree does not say who was a soldier in the ${WAR.name}.`);
-    wrap.append(make("p", { className: "say", textContent: words[0] + (words.length > 1 ? " " + words[1][0].toUpperCase() + words[1].slice(1) : "") }));
+      say.push(`${army.length === 1 ? "One man" : army.length + " men"} of the family ${army.length === 1 ? "is" : "are"} known to have been caught up in the ${WAR.name} as soldiers.`, cap(`${parts.length ? parts.join(", ") + " and " : ""}${end}.`));
+    } else if (options.who !== "civilians") say.push(`The tree does not say who was a soldier in the ${WAR.name}.`);
+    if (others.length) say.push(`${many(others.length, "civilian")} of the family ${others.length === 1 ? "is" : "are"} known to have died because of the war.`);
+    else if (options.who !== "soldiers") say.push(`No civilian of the family is known to have died because of the ${WAR.name}.`);
+    wrap.append(make("p", { className: "say", textContent: say.join(" ") }));
 
     if (men.length) {
       const W = width - 32, wide = W >= 900, LW = wide ? Math.round(W * 0.56) : W, MW = wide ? W - LW - 28 : W;
@@ -63,9 +70,9 @@ Lab.view({
       story.setAttribute("aria-live", "polite");
       left.append(story); board.append(left, right); wrap.append(board);
 
-      /* ---- the years, one line for each man ---- */
-      const ROW = 46, TOP = 44, H = TOP + men.length * ROW + 8, name = wide ? 158 : 0;
-      const x = d3.scaleTime([new Date(first, 0, 1), d3.max([new Date(last, 11 + (n === 1 ? 2 : 0), 28), d3.max(men, (m) => m.b)])], [name + 4, LW - 12]), y = (i) => TOP + i * ROW + (wide ? 23 : 31);
+      /* ---- the years, one line for each person ---- */
+      const ROW = 46, TOP = 44, GAP = army.length && others.length ? 34 : 0, top = (i) => TOP + i * ROW + (i >= army.length ? GAP : 0), H = top(men.length - 1) + ROW + 8, name = wide ? 158 : 0;
+      const x = d3.scaleTime([new Date(first, 0, 1), d3.max([new Date(last, 11 + (n === 1 ? 2 : 0), 28), d3.max(men, (m) => m.b)])], [name + 4, LW - 12]), y = (i) => top(i) + (wide ? 23 : 31);
       const svg = d3.create("svg").attr("width", LW).attr("height", H);
       left.prepend(svg.node());
       const from = start(WAR.from), to = end(WAR.to);
@@ -73,10 +80,13 @@ Lab.view({
       const years = d3.timeYear.range(new Date(first, 0, 1), d3.timeYear.offset(x.domain()[1], 1)).filter((d) => x(d) > name && x(d) < LW - 26);
       svg.append("g").selectAll("line").data(years).join("line").attr("x1", x).attr("x2", x).attr("y1", 24).attr("y2", H - 4).attr("stroke", surface).attr("stroke-width", 2);
       svg.append("g").selectAll("text").data(years).join("text").attr("x", (d) => x(d) + 4).attr("y", 16).attr("font-size", 13).style("fill", soft).text((d) => (x(years[1] || years[0]) - x(years[0]) < 38 ? "’" + String(d.getFullYear()).slice(2) : d.getFullYear()));
+      // a death that could have been in any of several years gets words, not a cross in one of them
+      const vague = (m) => m.civilian && m.steps.some((s) => s.end && s.loose && s.to && end(s.to) - start(s.from) > 5e10);
       const row = svg.append("g").selectAll("g").data(men).join("g");
-      const back = row.append("rect").attr("x", 0).attr("y", (m, i) => TOP + i * ROW).attr("width", LW).attr("height", ROW - 2).attr("rx", 6).attr("fill", ink).attr("fill-opacity", 0);
-      row.append("text").attr("x", 6).attr("y", (m, i) => (wide ? y(i) + 5 : TOP + i * ROW + 16)).attr("font-size", 14).attr("font-weight", 600).text((m) => m.name)
-        .append("tspan").attr("dx", 6).attr("font-weight", 400).attr("font-size", 13).style("fill", soft).text((m) => (m.doubt ? "?" : ""));
+      if (GAP) svg.append("text").attr("x", 6).attr("y", top(army.length) - 9).attr("font-size", 13).style("fill", soft).text("Civilians");
+      const back = row.append("rect").attr("x", 0).attr("y", (m, i) => top(i)).attr("width", LW).attr("height", ROW - 2).attr("rx", 6).attr("fill", ink).attr("fill-opacity", 0);
+      row.append("text").attr("x", 6).attr("y", (m, i) => (wide ? y(i) + 5 : top(i) + 16)).attr("font-size", 14).attr("font-weight", 600).text((m) => m.name)
+        .append("tspan").attr("dx", 6).attr("font-weight", 400).attr("font-size", 13).style("fill", soft).text((m) => (vague(m) && !wide ? "year not known" : m.doubt ? "?" : ""));
       row.each(function (m, i) {
         const g = d3.select(this), at = y(i);
         for (const s of m.steps) {
@@ -85,16 +95,16 @@ Lab.view({
           if (span) g.append("rect").attr("x", a).attr("width", b - a).attr("y", at - 4.5).attr("height", 9).attr("rx", 4.5).attr("fill", m.paint).attr("fill-opacity", s.loose ? 0.35 : 0.8);
           else if (!s.end && !s.grave) g.append("circle").attr("cx", a).attr("cy", at).attr("r", 4.5).attr("fill", m.paint).attr("stroke", surface).attr("stroke-width", 1.5);
         }
-        const stop = m.steps.find((s) => s.end), X = stop && !stop.loose ? x(start(stop.from)) : x(m.b) + 4;
-        if (m.end === "died") g.append("path").attr("d", `M${X} ${at - 11}V${at + 11}M${X - 6} ${at - 4}H${X + 6}`).attr("stroke", ink).attr("stroke-width", 2.6).attr("stroke-linecap", "round");
+        const stop = m.steps.find((s) => s.end), X = !stop || (stop.loose && !m.civilian) ? x(m.b) + 4 : stop.loose && stop.to ? (x(start(stop.from)) + x(end(stop.to))) / 2 : x(start(stop.from));
+        if (vague(m)) { if (wide) g.append("text").attr("x", x(start(stop.from))).attr("y", at - 9).attr("font-size", 12).style("fill", soft).text("Died, year not known"); }
+        else if (m.end === "died") g.append("path").attr("d", `M${X} ${at - 11}V${at + 11}M${X - 6} ${at - 4}H${X + 6}`).attr("stroke", ink).attr("stroke-width", 2.6).attr("stroke-linecap", "round");
         else if (m.end === "missing") g.append("circle").attr("cx", X).attr("cy", at).attr("r", 6.5).attr("fill", surface).attr("stroke", ink).attr("stroke-width", 2.4);
       });
-      const zone = row.append("rect").attr("x", 0).attr("y", (m, i) => TOP + i * ROW).attr("width", LW).attr("height", ROW - 2).attr("rx", 6).attr("fill", "transparent");
-      const fate = { died: "Died in the war", missing: "Missing", home: "Came home", open: "Nobody knows what became of him" };
+      const zone = row.append("rect").attr("x", 0).attr("y", (m, i) => top(i)).attr("width", LW).attr("height", ROW - 2).attr("rx", 6).attr("fill", "transparent");
+      const fate = { died: "Died in the war", missing: "Missing", home: "Came home", open: "Later life not known" }, fateOf = (m) => (m.civilian ? "Died as a civilian" : fate[m.end]);
       const age = (m) => (m.person?.born ? (m.end === "home" || m.end === "open" ? [] : [`${whole(m)} years old`]) : []);
       const whole = (m) => { const s = m.steps.find((t) => t.end) || m.steps[0], [Y, M = 12, D = 28] = s.from.split("-").map(Number), b = m.person.birth; return Y - b.year - (M < (b.month || 1) || (M === b.month && D < (b.day || 1)) ? 1 : 0); };
-      hover(zone, (m) => [m.name, fate[m.end], ...age(m)], () => null).on("click", (e, m) => pick(m === now ? null : m));
-      legend([]);
+      hover(zone, (m) => [m.name, fateOf(m), ...age(m)], () => null).on("click", (e, m) => pick(m === now ? null : m));
       left.insertBefore(make("p", { className: "marks" }, ...[["died", "Died"], ["missing", "Missing"], ["bar", "Dates known"], ["loose", "Dates uncertain"]].filter(([k]) => k === "bar" || (k === "loose" ? men.some((m) => m.steps.some((s) => s.loose)) : men.some((m) => m.end === k))).map(([k, t]) => {
         const s = d3.create("svg").attr("width", 18).attr("height", 18).attr("aria-hidden", "true");
         if (k === "died") s.append("path").attr("d", "M9 1V17M4 6H14").attr("stroke", ink).attr("stroke-width", 2.2).attr("stroke-linecap", "round");
@@ -107,7 +117,7 @@ Lab.view({
       const MH = wide ? Math.max(380, Math.min(H, 560)) : Math.min(420, Math.round(W * 0.95)), M = window.MAPDATA;
       const xy = (p) => [p.lon * 100, -100 * (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (p.lat * Math.PI) / 360))];
       const track = (m) => [...(m.home ? [{ ...m.home, home: true }] : []), ...m.steps.filter((s) => s.lat != null)].map((s) => ({ ...s, m, at: xy(s) }));
-      const tracks = men.map((m) => ({ m, stops: track(m) })).filter((t) => t.stops.length > 1 || t.stops.some((s) => !s.home)), stops = tracks.flatMap((t) => t.stops);
+      const tracks = men.map((m) => ({ m, stops: track(m) })).filter((t) => t.stops.length > 1 || t.stops.some((s) => !s.home || t.m.civilian)), stops = tracks.flatMap((t) => t.stops);
       const map = d3.create("svg").attr("width", MW).attr("height", MH).attr("class", "ground").attr("role", "group").attr("aria-label", "Map of where they were").style("background", css("sea")), g = map.append("g");
       if (stops.length) {
         right.append(map.node());
@@ -143,7 +153,7 @@ Lab.view({
         map.call(zoom).on("dblclick.zoom", null).on("pointerdown.held", () => map.classed("held", true)).on("pointerleave.held", () => map.classed("held", false));
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const frame = (list, quick) => {
-          const xs = d3.extent(list, (s) => s.at[0]), ys = d3.extent(list, (s) => s.at[1]), k = Math.min((MW - 90) / Math.max(60, xs[1] - xs[0]), (MH - 80) / Math.max(60, ys[1] - ys[0]), 1.2);
+          const xs = d3.extent(list, (s) => s.at[0]), ys = d3.extent(list, (s) => s.at[1]), k = Math.min((MW - 90) / Math.max(700, xs[1] - xs[0]), (MH - 80) / Math.max(700, ys[1] - ys[0]), 1.2);
           const to = d3.zoomIdentity.translate(MW / 2, MH / 2).scale(k).translate(-(xs[0] + xs[1]) / 2, -(ys[0] + ys[1]) / 2);
           if (quick || still) map.call(zoom.transform, to); else map.transition().duration(700).call(zoom.transform, to);
         };
@@ -164,7 +174,7 @@ Lab.view({
         right.append(make("p", { className: "note", textContent: (stops.some((s) => s.guess) ? "Pale points with dotted lines show only where a man’s army was, not the man himself. " : "") + "Open circles are homes, filled ones are places in the war. Drag to move the map, use two fingers or click it first and scroll to zoom." }));
       } else { this_.show = () => {}; right.append(make("p", { className: "note", textContent: "No place is known for any of them." })); }
 
-      /* ---- the story of one man ---- */
+      /* ---- the story of one person ---- */
       let now = null;
       // the name of the place is a button that finds it on the map
       const tell = (m, s) => {
@@ -173,18 +183,18 @@ Lab.view({
         return [before, make("button", { className: "link", title: "Show on the map", textContent: s.place, onclick: () => this_.find(m, s) }), after.join(s.place) + "."];
       };
       function pick(m, quick) {
-        now = m; (this_.last ??= {})[n] = m?.name;
+        now = m; (this_.last ??= {})[n + options.who] = m?.name;
         back.attr("fill-opacity", (d) => (d === m ? 0.08 : 0));
         zone.attr("aria-pressed", (d) => d === m);
         this_.show(m, quick);
-        if (!m) return story.replaceChildren(make("p", { className: "note", textContent: "Click a name or a place to follow one man through the war." }));
+        if (!m) return story.replaceChildren(make("p", { className: "note", textContent: "Click a name or a place to follow one person through the war." }));
         story.replaceChildren(
-          make("h4", {}, m.name, make("small", { textContent: [fate[m.end], ...age(m)].join(", ") })),
+          make("h4", {}, m.name, make("small", { textContent: [fateOf(m), ...age(m)].join(", ") })),
           make("ol", {}, ...m.steps.map((s) => make("li", {}, make("time", { textContent: when(s) }), make("div", {}, ...tell(m, s), make("small", {}, s.link ? make("a", { href: s.link, target: "_blank", rel: "noopener", textContent: s.source }) : s.source))))),
           m.doubt ? make("p", { className: "note", textContent: m.doubt }) : "",
           make("div", { className: "row" }, m.person ? make("button", { className: "btn", textContent: "Open the person", onclick: () => select(m.person) }) : "", make("button", { className: "btn", textContent: "Show everybody", onclick: () => pick(null) })));
       }
-      pick(men.find((m) => m.name === this_.last?.[n]) || null, true);
+      pick(men.find((m) => m.name === this_.last?.[n + options.who]) || null, true);
     }
 
     /* ---- nothing known ---- */
@@ -194,6 +204,6 @@ Lab.view({
       wrap.append(make("h3", { textContent: "Nothing known yet" }), make("p", { className: "say", textContent: `${many(open.length, "more man", "more men")} of the family ${open.length === 1 ? "was" : "were"} between ${YOUNG} and ${OLD} at some point in this war. The tree does not say whether ${open.length === 1 ? "he was a soldier" : "they were soldiers"}.` }),
         make("div", { className: "tally" }, ...[undated.length ? list("No date of death", "They may have fallen, or lived for many years. A casualty list could tell.", undated) : "", rest.length ? list("Died later or in another year", "They have a date of death, but their war years are not described.", rest) : ""].filter(Boolean)));
     }
-    wrap.append(make("p", { className: "note", textContent: `Men who may still be living are left out.${tree.people.some((p) => p.sex === "M" && !p.living && !p.born) ? " So are men without a birth year, because their age is not known." : ""}` }));
+    if (options.who !== "civilians") wrap.append(make("p", { className: "note", textContent: `Men who may still be living are left out.${tree.people.some((p) => p.sex === "M" && !p.living && !p.born) ? " So are men without a birth year, because their age is not known." : ""}` }));
   },
 });
