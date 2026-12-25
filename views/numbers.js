@@ -1,8 +1,8 @@
-/* In numbers. The idea comes from Storigin, https://github.com/etienne0101/storigin. The code is our own. */
+/* In numbers. The idea comes from Storigin, https://github.com/etienne0101/storigin, and the statistics page of geni.com. The code is our own. */
 Lab.view({
   id: "numbers",
   name: "In numbers",
-  about: "How old they grew, how old they were as parents, how far apart couples were born, and the months of births, weddings and deaths.",
+  about: "How old they grew, how old they were as parents, how far apart couples were born, how many children they had, the months of births, weddings and deaths, and the favourite first names.",
   icon: "M4 20V4M4 20h16M8 15v1M11 9v1M14 12v1M17 6v1",
   options: { who: { label: "Show", choices: { all: "Everybody", ancestors: "Ancestors" }, value: "all" } },
   draw({ d3, tree, focus, options, width, el, make, color, series, hover, ink, soft, grid, surface, select }) {
@@ -14,6 +14,20 @@ Lab.view({
     const link = (p) => make("button", { className: "link", textContent: p.short, onclick: () => select(p) });
     const at = (e) => (e?.year && e.exact ? e.year + (e.month ? (e.month - 1) / 12 + (e.day || 15) / 365 : 0.5) : null), whole = (n) => Math.max(0, Math.floor(n + 0.02));
     const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+    /* rows of bars. A click on one lists the people behind it: [{ label, items, paint }], where tell(item) gives what to list */
+    function bars(title, rows, tell) {
+      const top = d3.max(rows, (r) => r.items.length), list = make("div", { className: "who" }), buttons = rows.map((r) => {
+        const b = make("button", { ariaExpanded: "false" }, make("span", { textContent: r.label }), make("i", { style: `width:${(r.items.length / top) * 100}%;background:${r.paint}` }), make("b", { textContent: r.items.length }));
+        b.onclick = () => {
+          const open = b.ariaExpanded === "true";
+          for (const other of buttons) other.ariaExpanded = "false";
+          b.ariaExpanded = String(!open);
+          list.replaceChildren(...(open ? [] : r.items.flatMap((d, i) => [i ? ", " : "", ...tell(d)])));
+        };
+        return b;
+      });
+      return make("section", {}, make("h4", { textContent: title }), ...buttons, list);
+    }
     /* a field of dots with years below, and a median for every fifty years that has enough people */
     function field(dots, { max, step, unit = "", line, tell, y, H = 300 }) {
       const x = d3.scaleLinear(d3.extent(dots, (d) => d.x), [L + 8, W - 10]).nice(), up = y || d3.scaleLinear([0, max], [H - 28, 12]);
@@ -35,8 +49,8 @@ Lab.view({
     /* ---- how long they lived ---- */
     const lives = people.map((person) => ({ person, x: at(person.birth), y: at(person.death) - at(person.birth), hollow: person.sex === "F" })).filter((d) => d.x && at(d.person.death) && d.y >= 0 && d.y < 112), grown = lives.filter((d) => d.y >= 20);
     if (grown.length > 4) {
-      const old = d3.greatest(lives, (d) => d.y);
-      part("How long they lived", `Half of those who turned 20 reached ${Math.round(d3.median(grown, (d) => d.y))}. The longest life is `, link(old.person), `'s, ${whole(old.y)} years.`);
+      const old = d3.sort(lives, (d) => -d.y).slice(0, 5);
+      part("How long they lived", `Half of those who turned 20 reached ${Math.round(d3.median(grown, (d) => d.y))}. The longest lives: `, ...old.flatMap((d, i) => [i ? ", " : "", link(d.person), ` (${whole(d.y)})`]), ".");
       field(lives, { max: 105, step: [0, 20, 40, 60, 80, 100], line: (d) => d.y >= 20, tell: (d) => [d.person.name, d.person.years, `${whole(d.y)} years old`] });
       note(`Filled dots are men, hollow ones women. The bars are the median age of those who turned 20, for each fifty years of birth. This is not the life expectancy of the time: children who died young are often missing from a tree.`);
     }
@@ -64,6 +78,15 @@ Lab.view({
       note("Kilometres between the two birthplaces, by the year of the wedding. The scale is stretched for short distances. Couples without two known birthplaces are left out.");
     }
 
+    /* ---- how many children they had ---- */
+    const homes = tree.families.filter((f) => f.children.length && f.partners.length && f.partners.every((p) => !p.living) && f.partners.some(ok));
+    if (homes.length > 4) {
+      const size = d3.group(homes, (f) => f.children.length), most = d3.max(size.keys()), couple = (f) => f.partners.flatMap((p, i) => [i ? " and " : "", link(p)]);
+      part("How many children they had", `The largest ${size.get(most).length === 1 ? "family is that of " : "families are those of "}`, ...size.get(most).slice(0, 3).flatMap((f, i) => [i ? "; " : "", ...couple(f)]), `, with ${many(most, "child", "children")}.`);
+      wrap.append(make("div", { className: "tally" }, bars("Couples by number of children", d3.range(1, most + 1).filter((n) => size.has(n)).map((n) => ({ label: many(n, "child", "children"), items: size.get(n), paint: series[0] })), couple)));
+      note("Click a bar to see who they are. Only children in the tree are counted. Many couples show one child only because nobody has looked for the others yet.");
+    }
+
     /* ---- the months ---- */
     const some = (list) => { const n = new Array(12).fill(0); for (const e of list) if (e?.month && e.exact) n[e.month - 1]++; return n; };
     const weddings = tree.families.filter((f) => f.partners.every((p) => !p.living) && f.partners.some(ok)).map((f) => f.marriage), sets = [["Births", some(people.map((p) => p.birth)), series[0]], ["Weddings", some(weddings), series[1]], ["Deaths", some(people.map((p) => p.death)), series[2]]].filter(([, v]) => d3.sum(v) > 11);
@@ -77,6 +100,21 @@ Lab.view({
         svg.append("text").attr("y", 14).attr("font-size", 14).attr("font-weight", 600).text(n).append("tspan").attr("dx", 6).attr("font-weight", 400).attr("font-size", 13).style("fill", soft).text(d3.sum(v));
         hover(svg.append("g").selectAll("rect").data(v.map((c, i) => ({ c, i }))).join("rect").attr("x", (d) => x(d.i)).attr("width", x.bandwidth()).attr("y", (d) => 138 - Math.max(1, y(d.c))).attr("height", (d) => Math.max(1, y(d.c))).attr("rx", 3).attr("fill", paint), (d) => [M[d.i], many(d.c, n.toLowerCase().slice(0, -1), n.toLowerCase())], () => null);
         svg.append("g").selectAll("text").data(M).join("text").attr("x", (d, i) => x(i) + x.bandwidth() / 2).attr("y", 154).attr("text-anchor", "middle").attr("font-size", 12.5).style("fill", soft).text((d) => d[0]);
+      }
+    }
+
+    /* ---- first names ---- */
+    // spellings that sound the same are one name, shown in the one that is used most
+    const named = people.filter((p) => p.given), sound = (p) => p.first.toLowerCase().replace(/ph/g, "f").replace(/th/g, "t").replace(/c(?!h)/g, "k");
+    if (named.length > 11) {
+      const sides = [["Men", "M", series[0]], ["Women", "F", series[1]]].map(([title, sex, paint]) => {
+        const all = named.filter((p) => p.sex === sex), rows = d3.sort(d3.groups(all, sound), ([, v]) => -v.length).filter(([, v]) => v.length > 1).slice(0, 10);
+        return { title, all, rows: rows.map(([, v]) => ({ label: d3.greatest(d3.rollup(v, (g) => g.length, (p) => p.first), (d) => d[1])[0], items: d3.sort(v, (p) => p.born ?? 9999), paint })) };
+      }).filter((s) => s.rows.length);
+      if (sides.length) {
+        part("Favourite first names", ...sides.map((s, i) => `${i ? " " : ""}Of ${s.all.length} ${s.title.toLowerCase()}, ${s.rows[0].items.length} are called ${s.rows[0].label}.`));
+        wrap.append(make("div", { className: "tally" }, ...sides.map((s) => bars(s.title, s.rows, (p) => [link(p), p.years ? ` ${p.years}` : ""]))));
+        note("Click a name to see who had it. Only the first of several forenames counts, and spellings that sound the same are counted together.");
       }
     }
     if (!wrap.children.length) wrap.append(make("p", { className: "say", textContent: "There are too few dates here to say anything. Show everybody, or open a larger tree." }));
