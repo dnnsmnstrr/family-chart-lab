@@ -15,6 +15,10 @@ Lab.view({
         ["Ancestella", "https://ancestella.com/sky/", "Turns a GEDCOM file into a picture of a starry sky. The idea for Night sky."],
         ["Kinship Bloom", "https://createwithhao.github.io/app-kinship-bloom/?lang=en", "Pick two people and the path between them lights up. The idea for Connection."],
         ["Tyler Beauchamp's family tree video", "https://x.com/TylerJBeauchamp/status/2135126507156906114", "The ideas for Scans, Chronicle and the fuller panel about a person."],
+        ["Found", "https://github.com/0xBreadguy/found", "A family archive that shows how strong its proof is. The idea for the least proven person in Connection."],
+        ["Proeger family", "https://proegerfamily.com/", "A fan chart that hatches what is only probable, leaves places for unknown parents and counts each generation. Our fan chart now does the same."],
+        ["Family Folio", "https://family-folio-83e74.heshiebee.chatgpt.site/?view=tree", "The idea for brothers and sisters inside the fan chart."],
+        ["Samuel Spike's family tree video", "https://x.com/samspike_/status/2135941034236621101", "One set of dots that travels between the views. The idea for Moving dots."],
         ["Family History Starter", "https://github.com/IsaacGemal/family-history-starter", "A blank kit for researching a family, with a plan and a place to track sources. The idea for Research by branch."],
       ]],
       ["Other tools that open a GEDCOM file", [
