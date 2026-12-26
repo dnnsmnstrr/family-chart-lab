@@ -18,7 +18,7 @@ Lab.view({
     },
     rest: { label: "Rest of the family", value: true },
   },
-  draw({ d3, tree, focus, width, height, options, el, make, color, mix, inkOn, hover, canvas, surface, soft, line, ink, empty, settle }) {
+  draw({ d3, tree, focus, width, height, options, el, make, color, mix, inkOn, hover, canvas, surface, soft, line, ink, empty, settle, proofWords }) {
     const other = tree.get(options.to);
     if (!other || other === focus) return empty("Pick a second person to see how the two belong together.");
     const doubtful = (child) => (child.parentDoubt ? 0.01 : 0);
@@ -48,6 +48,9 @@ Lab.view({
       words = other.partners.includes(focus) ? `${other.short} and ${focus.short} are a couple.` : `${other.short} and ${focus.short} are connected by marriage, in ${n} steps. The tree shows no shared ancestor.`;
     }
     if (way.some(({ person, move }, i) => (move === "up" && way[i - 1].person.parentDoubt) || (move === "down" && person.parentDoubt))) words += " One of the links is only probable.";
+    // a way is only as good as its weakest link. The idea comes from Found, https://github.com/0xBreadguy/found
+    const ladder = "rikptq", weakest = d3.greatest(way.map((w) => w.person).filter((p) => !p.living), (p) => ladder.indexOf(p.proof));
+    if (weakest && ladder.indexOf(weakest.proof) > 2) words += ` The least proven person on the way is ${weakest.short} (${proofWords[weakest.proof].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}).`;
 
     /* ---- where the cards go: a row for each generation, a new column at each turn ---- */
     const W = 178, H = 52, COL = 214, ROW = 92, cards = [], links = [];

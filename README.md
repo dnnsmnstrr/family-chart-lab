@@ -1,7 +1,7 @@
 # Family chart lab
 
 A workbench for trying out charts of a family tree: fan chart, pedigree, all relatives, how two people are
-connected, lifelines, timeline, map, network, a night sky, surnames, birthdays, the weather at birth, the world wars, a river of trades,
+connected, lifelines, timeline, map, network, a night sky, moving dots, surnames, birthdays, the weather at birth, the world wars, a river of trades,
 ages and distances in numbers, a booklet for each person, chronicle, scanned records, evidence and research
 by branch.
 
@@ -52,6 +52,11 @@ real family data can't be published by accident. `tools/make_card.cjs` draws the
 - [Kinship Bloom](https://createwithhao.github.io/app-kinship-bloom/?lang=en): the idea for "Connection".
 - [Tyler Beauchamp's family tree video](https://x.com/TylerJBeauchamp/status/2135126507156906114): the ideas for
   "Scans", "Chronicle" and the fuller panel about a person.
+- [Found](https://github.com/0xBreadguy/found): the idea for the least proven person in "Connection".
+- [Proeger family](https://proegerfamily.com/) and
+  [Family Folio](https://family-folio-83e74.heshiebee.chatgpt.site/?view=tree): the ideas for hatching, "?" places,
+  counts, and brothers and sisters in the fan chart.
+- [Samuel Spike's family tree video](https://x.com/samspike_/status/2135941034236621101): the idea for "Moving dots".
 - [Family History Starter](https://github.com/IsaacGemal/family-history-starter): the idea for "Research by branch".
 
 ## Other tools worth a look
