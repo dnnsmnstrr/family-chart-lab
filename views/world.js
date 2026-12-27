@@ -9,18 +9,36 @@ Lab.view({
   options: {
     view: { label: "View", choices: { life: "In their lifetime", family: "Whole family" }, value: "life" },
     lane: { label: "Topic", choices: { all: "All topics", politics: "Politics & wars", migration: "Migration", records: "Records", life: "Daily life" }, value: "all" },
-    places: { label: "Places", choices: { matched: "Their places", all: "All places" }, value: "matched" },
   },
   draw(ctx) {
     const events = ctx.history();
     if (!events) return;
-    const { d3, tree, focus, options, width, el, make, color, series, hover, legend, empty, select, contents, ink, soft, line, grid, surface, panel } = ctx;
+    const { d3, tree, focus, options, setOption, width, el, make, color, series, hover, legend, empty, select, contents, ink, soft, line, grid, surface, panel } = ctx;
     const LANES = { politics: ["Politics & wars", series[0]], migration: ["Migration", series[1]], records: ["Records", series[2]], life: ["Daily life", series[3]] };
     legend(Object.values(LANES).map(([label, c]) => [c, label]));
 
-    /* Match GEDCOM places to the tags in history/events.js via dynamic tag lookup and lat/lon bounds. */
+    /* Dynamic country / region filter built from history/events.js (no hardcoded country list) */
     const KNOWN = new Set(events.flatMap((e) => e.places || []));
     const LOWER = new Map([...KNOWN].map((p) => [p.toLowerCase(), p]));
+    const REGIONS = new Set(["World", "Europe", "Scandinavia", "British Isles", "New England"]);
+    const countries = [...KNOWN].filter((p) => !REGIONS.has(p) && p.length > 2).sort((a, b) => a.localeCompare(b));
+    const regions = [...KNOWN].filter((p) => REGIONS.has(p) && p !== "World").sort((a, b) => a.localeCompare(b));
+    const placeFilter = options.country || "matched";
+
+    function countryPicker() {
+      const sel = make("select", { ariaLabel: "Country or region" },
+        make("option", { value: "matched", textContent: "Matched to their places" }),
+        make("option", { value: "all", textContent: "All countries & regions" }),
+        make("option", { value: "World", textContent: "Global events only" }),
+        make("optgroup", { label: "Regions" }, ...regions.map((r) => make("option", { value: r, textContent: r }))),
+        make("optgroup", { label: "Countries" }, ...countries.map((c) => make("option", { value: c, textContent: c }))),
+      );
+      sel.value = placeFilter;
+      sel.onchange = () => setOption("country", sel.value);
+      return make("div", { style: "display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px" },
+        make("label", { className: "f" }, make("span", { textContent: "Country / region" }), sel),
+      );
+    }
     const BOXES = [
       ["Europe", 35, 71, -11, 42],
       ["Germany", 47.2, 55.1, 5.8, 15.1],
@@ -52,23 +70,45 @@ Lab.view({
       }
       return tags;
     }
-    const match = (ev, tags) => (options.lane === "all" || ev.lane === options.lane) && (options.places === "all" || (ev.places || []).some((p) => tags.has(p)));
+    const match = (ev, tags) => {
+      if (options.lane !== "all" && ev.lane !== options.lane) return false;
+      const ps = ev.places || [];
+      if (placeFilter === "all") return true;
+      if (placeFilter === "matched") return ps.some((p) => tags.has(p));
+      if (placeFilter === "World") return ps.includes("World");
+      return ps.includes(placeFilter) || ps.includes("World");
+    };
 
     if (options.view === "life") {
-      if (focus.living) return empty(`${focus.name} is marked as living. Choose an earlier ancestor to see what world events fell within their lifetime.`);
-      if (!focus.born || !focus.died) return empty(`${focus.name} needs both a birth year and a death year to draw a lifetime bar. Switch to "Whole family" above to browse world history beside the tree.`);
-      const by = focus.born, dy = focus.died, span = Math.max(1, dy - by);
-      const tags = tagsOf([focus]);
-      const matched = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= by && ev.year <= dy).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
       const wrap = make("div", { className: "nums" });
       el.append(wrap);
-      const placeList = [...tags].filter((t) => !["World", "Europe", "Scandinavia", "British Isles", "New England"].includes(t));
+      wrap.append(countryPicker());
+      if (focus.living) {
+        if (!focus.born) {
+          wrap.append(make("p", { className: "say", textContent: `${focus.name} is marked as living with no birth year. Switch to "Whole family" or choose an earlier ancestor.` }));
+          return;
+        }
+      } else if (!focus.born || !focus.died) {
+        wrap.append(make("p", { className: "say", textContent: `${focus.name} needs both a birth year and a death year to draw a lifetime bar. Switch to "Whole family" above to browse world history beside the tree.` }));
+        return;
+      }
+      const by = focus.born, dy = focus.living ? new Date().getFullYear() : focus.died, span = Math.max(1, dy - by);
+      const tags = tagsOf([focus]);
+      const matched = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= by && ev.year <= dy).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
+      const placeList = [...tags].filter((t) => !REGIONS.has(t));
+      const scopeNote = placeFilter === "all"
+        ? "across all countries"
+        : placeFilter === "World"
+          ? "worldwide"
+          : placeFilter !== "matched"
+            ? `in ${placeFilter} and worldwide`
+            : placeList.length ? `in ${placeList.join(", ")} and the wider world` : "worldwide";
       wrap.append(
-        make("h3", {}, make("button", { className: "link", textContent: focus.name, onclick: () => select(focus) }), ` (${by}\u2013${dy})`),
-        make("p", { className: "say", textContent: `${matched.length} historical ${matched.length === 1 ? "milestone" : "milestones"} during their ${span}-year life${options.places === "matched" && placeList.length ? ` in ${placeList.join(", ")} and the wider world` : ""}.` }),
+        make("h3", {}, make("button", { className: "link", textContent: focus.name, onclick: () => select(focus) }), focus.living ? ` (born ${by})` : ` (${by}\u2013${dy})`),
+        make("p", { className: "say", textContent: `${matched.length} historical ${matched.length === 1 ? "milestone" : "milestones"} ${focus.living ? `since ${by}` : `during their ${span}-year life`} ${scopeNote}.` }),
       );
       if (!matched.length) {
-        wrap.append(make("p", { className: "note", textContent: "No events match these filters. Try switching Places to \"All places\" or Topic to \"All topics\"." }));
+        wrap.append(make("p", { className: "note", textContent: "No events match these filters. Try switching Country / region to \"All countries & regions\" or Topic to \"All topics\"." }));
         return;
       }
 
@@ -104,7 +144,7 @@ Lab.view({
         ));
       }
       wrap.append(ul);
-      wrap.append(make("p", { className: "note", textContent: options.places === "matched" && !placeList.length ? "No places are recorded on this person's events, so only global events are shown. Switch Places to \"All places\" to see everything." : "Events are matched to places recorded on this person's events, plus global milestones." }));
+      wrap.append(make("p", { className: "note", textContent: placeFilter === "matched" && !placeList.length ? "No places are recorded on this person's events, so only global events are shown. Pick a country above to filter directly." : "Pick any country or region above to focus on its history alongside global milestones." }));
       return;
     }
 
@@ -113,7 +153,7 @@ Lab.view({
     const famEvents = tree.events().filter((e) => e.year && !e.person.living && (!e.other || !e.other.living));
     if (!famEvents.length) return empty("No dated family events here yet.");
     const [minY, maxY] = d3.extent(famEvents, (e) => e.year);
-    const hist = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= minY - 10 && ev.year <= maxY + 10);
+    const hist = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= minY - 10 && ev.year <= Math.max(maxY + 10, new Date().getFullYear()));
     const rows = [
       ...famEvents.map((e) => ({ kind: "fam", year: e.year, month: e.month || 0, day: e.day || 0, e })),
       ...hist.map((h) => ({ kind: "hist", year: h.year, month: 0, day: 0, h })),
@@ -121,6 +161,7 @@ Lab.view({
 
     const WHAT = { Birth: "Born", Baptism: "Baptised", Marriage: "Married", Death: "Died", Burial: "Buried", Home: "Lived here" };
     const box = make("div", { className: "dated" },
+      countryPicker(),
       make("p", { textContent: `${hist.length} historical ${hist.length === 1 ? "milestone" : "milestones"} beside ${famEvents.length.toLocaleString("en")} family events (${minY}\u2013${maxY}). Living people and undated events are left out.` }),
     );
     const parts = [];
