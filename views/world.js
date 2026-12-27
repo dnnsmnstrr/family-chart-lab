@@ -106,11 +106,15 @@ Lab.view({
       zoomSel.value = zoom;
       zoomSel.onchange = () => setOption("zoom", zoomSel.value);
 
+      legend([]);
       el.style.overflowX = "hidden";
       const topBar = countryPicker(treeTags);
       topBar.append(
         make("label", { className: "f", style: "min-height:32px" }, make("span", { textContent: "Zoom" }), zoomSel),
-        make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll to move through time · click an event or hover a bar` }),
+      );
+      const legendBar = make("div", { style: "display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:0 16px 6px;color:var(--soft);font-size:13.5px" },
+        ...Object.values(LANES).map(([label, c]) => make("span", {}, make("i", { style: `display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:${c}` }), label)),
+        make("span", { style: "font-size:13px;margin-left:auto", textContent: `${hist.length} events · scroll through time · click an event or hover a bar` }),
       );
 
       const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
@@ -130,9 +134,9 @@ Lab.view({
       const x = d3.scaleLinear([minY, maxY], [left, chartW - rightPad]);
       const ticks = x.ticks(Math.max(6, Math.floor((chartW - left - rightPad) / 80)));
 
-      /* Sticky top header: Country + Zoom controls plus GPU-panned year/event strip stay visible when scrolling down */
+      /* Sticky top header: Country + Zoom settings, then color legend, then GPU-panned year/event strip */
       const headWrap = make("div", { style: "position:sticky;top:0;z-index:4;overflow:hidden;width:100%;background:var(--bg);border-bottom:1px solid var(--grid)" });
-      headWrap.append(topBar);
+      headWrap.append(topBar, legendBar);
       el.append(headWrap);
       const headSvg = d3.select(headWrap).append("svg")
         .attr("width", chartW).attr("height", HEAD)
@@ -144,7 +148,7 @@ Lab.view({
       /* Sticky detail card appears right below the sticky header when an event is clicked */
       const detail = make("div", {
         hidden: true,
-        style: `position:sticky;top:${HEAD + 44}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
+        style: `position:sticky;top:${HEAD + 72}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
       });
       el.append(detail);
 
