@@ -65,8 +65,8 @@ Lab.view({
       );
       sel.value = placeFilter;
       sel.onchange = () => setOption("country", sel.value);
-      return make("div", { style: "display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:0 16px 10px" },
-        make("label", { className: "f" }, make("span", { textContent: "Country / region" }), sel),
+      return make("div", { style: "display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:0 16px 6px" },
+        make("label", { className: "f", style: "min-height:32px" }, make("span", { textContent: "Country" }), sel),
       );
     }
 
@@ -97,29 +97,35 @@ Lab.view({
       const hist = events.filter((ev) => match(ev, scopeTags) && (ev.end ?? ev.year) >= minY && ev.year <= maxY).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
 
       const topBar = countryPicker(treeTags);
-      topBar.append(make("span", { style: "color:var(--soft);font-size:13.5px", textContent: `${hist.length} historical ${hist.length === 1 ? "event" : "events"} · click a marker to see who lived through it, or hover any bar` }));
+      topBar.append(make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll sideways · click a dot or hover a bar` }));
       el.append(topBar);
 
-      /* Expandable detail box when a user clicks an event marker */
-      const detail = make("div", { hidden: true, style: "margin:0 16px 12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:960px" });
+      /* Compact detail box when a user clicks an event marker */
+      const detail = make("div", { hidden: true, style: "margin:0 16px 8px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:960px;font-size:13.5px" });
       el.append(detail);
 
-      const STEP = 19, HEAD = 92, left = byGen ? 128 : 16, rightPad = width > 700 ? 150 : 24;
+      const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
+      const spanYears = Math.max(40, maxY - minY);
+      const pxPerYear = Math.max(6.5, (width - left - rightPad) / spanYears);
+      const chartW = Math.max(width, Math.round(left + spanYears * pxPerYear + rightPad));
+
       let y = HEAD;
       const at = new Map(), heads = [];
       rows.forEach((p, i) => {
-        if (byGen && (!i || gens.get(rows[i - 1]) !== gens.get(p))) { if (i) y += 12; heads.push([gens.get(p), y]); }
+        if (byGen && (!i || gens.get(rows[i - 1]) !== gens.get(p))) { if (i) y += 6; heads.push([gens.get(p), y]); }
         at.set(p, y);
         y += STEP;
       });
-      const height = y + 38;
-      const svg = d3.select(el).append("svg").attr("width", width).attr("height", height);
-      const x = d3.scaleLinear([minY, maxY], [left, width - rightPad]);
+      const height = y + 26;
+      const scroller = make("div", { style: "overflow-x:auto;overflow-y:hidden;width:100%" });
+      el.append(scroller);
+      const svg = d3.select(scroller).append("svg").attr("width", chartW).attr("height", height).style("display", "block");
+      const x = d3.scaleLinear([minY, maxY], [left, chartW - rightPad]);
 
       /* Grid & year ticks */
-      const ticks = x.ticks(Math.max(4, Math.floor((width - left - rightPad) / 90)));
-      svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", HEAD - 12).attr("y2", height - 28).attr("stroke", grid);
-      svg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 16).attr("text-anchor", "middle").attr("font-size", 12.5).style("fill", soft).text((d) => d);
+      const ticks = x.ticks(Math.max(6, Math.floor((chartW - left - rightPad) / 80)));
+      svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", HEAD - 6).attr("y2", height - 20).attr("stroke", grid);
+      svg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 12).attr("text-anchor", "middle").attr("font-size", 12).style("fill", soft).text((d) => d);
 
       /* World-history vertical spans and lines behind the lifelines */
       const evBandG = svg.append("g");
@@ -128,10 +134,10 @@ Lab.view({
         const g = d3.select(this), c = LANES[ev.lane]?.[1] || soft;
         const x1 = x(Math.max(minY, ev.year)), x2 = x(Math.min(maxY, ev.end ?? ev.year));
         if (ev.end && x2 - x1 >= 2) {
-          g.append("rect").attr("x", x1).attr("width", Math.max(2, x2 - x1)).attr("y", HEAD - 12).attr("height", height - HEAD - 16)
+          g.append("rect").attr("x", x1).attr("width", Math.max(2, x2 - x1)).attr("y", HEAD - 6).attr("height", height - HEAD - 14)
             .attr("fill", c).attr("fill-opacity", ev.weight >= 3 ? 0.13 : 0.08);
         }
-        g.append("line").attr("x1", x1).attr("x2", x1).attr("y1", HEAD - 12).attr("y2", height - 28)
+        g.append("line").attr("x1", x1).attr("x2", x1).attr("y1", HEAD - 6).attr("y2", height - 20)
           .attr("stroke", c).attr("stroke-opacity", ev.weight >= 3 ? 0.38 : 0.22).attr("stroke-dasharray", ev.end ? null : "3 3");
       });
 
@@ -179,11 +185,10 @@ Lab.view({
         detail.hidden = false;
       }
 
-      /* Interactive event markers on 4 topic tracks, with major labels on their own dedicated row above */
-      const pinY = (ev) => ({ politics: 46, migration: 56, records: 66, life: 76 }[ev.lane] ?? 60);
+      /* Compact single-row event markers with non-overlapping major labels right below */
       const pins = svg.append("g").selectAll("circle").data(hist).join("circle")
         .attr("cx", (ev) => x(Math.max(minY, ev.year)))
-        .attr("cy", pinY)
+        .attr("cy", 25)
         .attr("r", (ev) => (ev.weight >= 3 ? 4.5 : 3.2))
         .attr("fill", (ev) => LANES[ev.lane]?.[1] || soft)
         .attr("stroke", surface).attr("stroke-width", 1.2);
@@ -193,24 +198,22 @@ Lab.view({
         `${aliveFor(ev).length} alive in this view · click for list`,
       ]).on("click", (e, ev) => showEvent(ev));
 
-      /* Non-overlapping short labels for weight-3 events on a dedicated row above the dots */
       let lastLabelX = -1e9;
-      const major = hist.filter((ev) => ev.weight >= 3);
-      for (const ev of major) {
+      for (const ev of hist.filter((e) => e.weight >= 3)) {
         const px = x(Math.max(minY, ev.year));
-        if (px - lastLabelX < 118 || px > width - rightPad - 30) continue;
+        if (px - lastLabelX < 105 || px > chartW - rightPad - 20) continue;
         lastLabelX = px;
-        const shortTitle = ev.title.length > 18 ? ev.title.slice(0, 17) + "\u2026" : ev.title;
-        svg.append("text").attr("x", px).attr("y", 32).attr("font-size", 11.5).style("fill", soft)
+        const shortTitle = ev.title.length > 20 ? ev.title.slice(0, 19) + "\u2026" : ev.title;
+        svg.append("text").attr("x", px).attr("y", 41).attr("font-size", 11).style("fill", soft)
           .attr("paint-order", "stroke").attr("stroke", surface).attr("stroke-width", 3)
           .style("pointer-events", "none").text(shortTitle);
       }
 
       /* Generation headings */
-      svg.selectAll(".h").data(heads).join("text").attr("x", 16).attr("y", (h) => h[1] + 12).attr("font-size", 13).style("fill", soft)
-        .text(([n]) => ["", "Parents", "Grandparents", "Great-grandp."][n] ?? n + " generations");
+      svg.selectAll(".h").data(heads).join("text").attr("x", 16).attr("y", (h) => h[1] + 10).attr("font-size", 12).style("fill", soft)
+        .text(([n]) => ["", "Parents", "Grandparents", "Great-grandp."][n] ?? n + " gen.");
 
-      /* Lifeline bars (same style as views/lifelines.js) */
+      /* Lifeline bars (compact height) */
       const defs = svg.append("defs");
       const row = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (p) => `translate(0,${at.get(p)})`);
       row.each(function (p, i) {
@@ -219,15 +222,15 @@ Lab.view({
         f.append("stop").attr("stop-color", color(p));
         f.append("stop").attr("offset", 1).attr("stop-color", color(p)).attr("stop-opacity", 0);
       });
-      row.append("rect").attr("x", (p) => x(p.born)).attr("width", (p) => Math.max(3, x(until(p)) - x(p.born))).attr("y", 2).attr("height", STEP - 5).attr("rx", 4)
+      row.append("rect").attr("x", (p) => x(p.born)).attr("width", (p) => Math.max(3, x(until(p)) - x(p.born))).attr("y", 2).attr("height", STEP - 4).attr("rx", 3)
         .attr("fill", (p, i) => (p.died || p.living ? color(p) : `url(#wfade${i})`));
       row.each(function (p) {
         d3.select(this).selectAll("circle").data(p.families.map((f) => f.marriage?.year).filter((v) => v)).join("circle")
-          .attr("cx", x).attr("cy", STEP / 2 - 0.5).attr("r", 3).attr("fill", surface);
+          .attr("cx", x).attr("cy", STEP / 2).attr("r", 2.5).attr("fill", surface);
       });
-      row.append("text").attr("font-size", 13).attr("y", 14).text((p) => p.short).each(function (p) {
-        const end = x(until(p)) + 6, w = this.getComputedTextLength(), fits = end + w < width - 14;
-        this.setAttribute("x", fits ? end : x(p.born) - 6);
+      row.append("text").attr("font-size", 12).attr("y", 11.5).text((p) => p.short).each(function (p) {
+        const end = x(until(p)) + 5, w = this.getComputedTextLength(), fits = end + w < chartW - 14;
+        this.setAttribute("x", fits ? end : x(p.born) - 5);
         if (!fits) this.setAttribute("text-anchor", "end");
       });
 
@@ -238,7 +241,7 @@ Lab.view({
         const pTags = placeFilter === "matched" ? tagsOf([p]) : scopeTags;
         return hist.filter((ev) => (placeFilter !== "matched" || (ev.places || []).some((pl) => pTags.has(pl))) && (ev.end ?? ev.year) >= p.born && ev.year <= endY);
       };
-      const bar = row.append("rect").attr("x", left).attr("width", width - left).attr("height", STEP).attr("fill", "transparent");
+      const bar = row.append("rect").attr("x", left).attr("width", chartW - left).attr("height", STEP).attr("fill", "transparent");
       hover(bar, (p) => {
         const lived = personEvents(p);
         const top = lived.filter((e) => e.weight >= 2).slice(0, 5);
@@ -254,8 +257,14 @@ Lab.view({
         return lines;
       }, (p) => p);
 
-      svg.append("text").attr("x", 16).attr("y", height - 8).attr("font-size", 13).style("fill", soft)
-        .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} people without a birth year are left out.` : ""}`);
+      svg.append("text").attr("x", 16).attr("y", height - 5).attr("font-size", 12).style("fill", soft)
+        .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
+
+      /* Start scrolled toward the focused person's era so modern lifelines are immediately visible */
+      if (chartW > width && focus.born) {
+        const target = Math.max(0, x(focus.born) - width * 0.45);
+        requestAnimationFrame(() => { scroller.scrollLeft = target; });
+      }
       return;
     }
 
