@@ -299,11 +299,11 @@ Lab.view({
       svg.append("text").attr("x", 16).attr("y", bodyH - 5).attr("font-size", 12).style("fill", soft)
         .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
 
-      /* Follow the diagonal of lifelines: keep people alive at the focal year vertically centered,
-         easing smoothly to the bottom at the far-left edge and to the top at the far-right edge */
-      let lastLeft = el.scrollLeft, raf = 0;
+      /* Follow the diagonal of lifelines in both scroll directions:
+         - horizontal scroll keeps people alive at the focal year vertically centered (bottom at left edge, top at right edge)
+         - vertical scroll keeps people in the vertical center horizontally centered (right at top edge, left at bottom edge) */
+      let lastLeft = el.scrollLeft, lastTop = el.scrollTop, raf = 0, mode = "", skipUntil = 0;
       const syncVertical = () => {
-        raf = 0;
         const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
         const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
         if (!maxTop) return;
@@ -317,19 +317,55 @@ Lab.view({
         let targetTop = midY == null ? (1 - t) * maxTop : Math.max(0, Math.min(maxTop, bodyWrap.offsetTop + midY - (el.clientHeight + HEAD) / 2));
         if (t < 0.12) { const w = t / 0.12; targetTop = maxTop * (1 - w) + targetTop * w; }
         else if (t > 0.88) { const w = (1 - t) / 0.12; targetTop = targetTop * w; }
+        skipUntil = performance.now() + 50;
         el.scrollTop = targetTop;
+        lastTop = el.scrollTop;
+      };
+      const syncHorizontal = () => {
+        const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+        if (!maxLeft) return;
+        const u = maxTop > 0 ? Math.max(0, Math.min(1, el.scrollTop / maxTop)) : 0;
+        const visMid = el.scrollTop - bodyWrap.offsetTop + (el.clientHeight + HEAD) / 2;
+        const band = Math.max(40, (el.clientHeight - HEAD) * 0.35);
+        let visible = rows.filter((p) => Math.abs(at.get(p) - visMid) <= band);
+        if (!visible.length) {
+          visible = [...rows].sort((a, b) => Math.abs(at.get(a) - visMid) - Math.abs(at.get(b) - visMid)).slice(0, 5);
+        }
+        const midYear = d3.median(visible, (p) => (p.born + until(p)) / 2);
+        let targetLeft = midYear == null ? (1 - u) * maxLeft : Math.max(0, Math.min(maxLeft, x(midYear) - el.clientWidth / 2));
+        if (u < 0.12) { const w = u / 0.12; targetLeft = maxLeft * (1 - w) + targetLeft * w; }
+        else if (u > 0.88) { const w = (1 - u) / 0.12; targetLeft = targetLeft * w; }
+        skipUntil = performance.now() + 50;
+        el.scrollLeft = targetLeft;
+        lastLeft = el.scrollLeft;
+      };
+      const runSync = () => {
+        raf = 0;
+        if (mode === "h") syncVertical();
+        else if (mode === "v") syncHorizontal();
       };
       const onScroll = () => {
-        if (Math.abs(el.scrollLeft - lastLeft) < 1) return;
+        const dx = Math.abs(el.scrollLeft - lastLeft), dy = Math.abs(el.scrollTop - lastTop);
         lastLeft = el.scrollLeft;
-        if (!raf) raf = requestAnimationFrame(syncVertical);
+        lastTop = el.scrollTop;
+        if (performance.now() < skipUntil) return;
+        if (dx >= dy && dx >= 1) mode = "h";
+        else if (dy > dx && dy >= 1) mode = "v";
+        else return;
+        if (!raf) raf = requestAnimationFrame(runSync);
       };
       el.addEventListener("scroll", onScroll, { passive: true });
 
       /* Start scrolled toward the focused person's era so modern lifelines are immediately visible */
       if (chartW > width && focus.born) {
         const target = Math.max(0, x(focus.born) - width * 0.45);
-        requestAnimationFrame(() => { el.scrollLeft = target; lastLeft = el.scrollLeft; syncVertical(); });
+        requestAnimationFrame(() => {
+          skipUntil = performance.now() + 80;
+          el.scrollLeft = target;
+          lastLeft = el.scrollLeft;
+          syncVertical();
+        });
       }
       return () => { el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
     }
