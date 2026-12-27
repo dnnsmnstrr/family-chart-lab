@@ -96,15 +96,29 @@ Lab.view({
       const scopeTags = tagsOf(rows);
       const hist = events.filter((ev) => match(ev, scopeTags) && (ev.end ?? ev.year) >= minY && ev.year <= maxY).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
 
+      const zoom = options.zoom || "normal";
+      const zoomSel = make("select", { ariaLabel: "Zoom level" },
+        make("option", { value: "fit", textContent: "Fit all" }),
+        make("option", { value: "normal", textContent: "Normal" }),
+        make("option", { value: "close", textContent: "Close" }),
+        make("option", { value: "detail", textContent: "Detail" }),
+      );
+      zoomSel.value = zoom;
+      zoomSel.onchange = () => setOption("zoom", zoomSel.value);
+
       el.style.overflowX = "hidden";
       const topBar = countryPicker(treeTags);
-      topBar.append(make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll to move through time · click an event or hover a bar` }));
+      topBar.append(
+        make("label", { className: "f", style: "min-height:32px" }, make("span", { textContent: "Zoom" }), zoomSel),
+        make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll to move through time · click an event or hover a bar` }),
+      );
       el.append(topBar);
 
       const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
       const spanYears = Math.max(40, maxY - minY);
-      const pxPerYear = Math.max(6.5, (width - left - rightPad) / spanYears);
-      const chartW = Math.max(width, Math.round(left + spanYears * pxPerYear + rightPad));
+      const fitPx = Math.max(1, (width - left - rightPad) / spanYears);
+      const zoomPx = { fit: fitPx, normal: Math.max(6.5, fitPx), close: Math.max(13, fitPx), detail: Math.max(24, fitPx) }[zoom] || Math.max(6.5, fitPx);
+      const chartW = zoom === "fit" ? width : Math.max(width, Math.round(left + spanYears * zoomPx + rightPad));
 
       let y = 6;
       const at = new Map(), heads = [];
@@ -239,9 +253,11 @@ Lab.view({
       hover(pins, evTip).on("click", (e, ev) => showEvent(ev));
 
       let lastLabelX = -1e9;
-      for (const ev of hist.filter((e) => e.weight >= 3)) {
+      const minLabelWeight = zoom === "detail" ? 1 : zoom === "close" ? 2 : 3;
+      const labelGap = zoom === "detail" ? 90 : 105;
+      for (const ev of hist.filter((e) => (e.weight || 1) >= minLabelWeight)) {
         const px = x(Math.max(minY, ev.year));
-        if (px - lastLabelX < 105 || px > chartW - rightPad - 20) continue;
+        if (px - lastLabelX < labelGap || px > chartW - rightPad - 20) continue;
         lastLabelX = px;
         const shortTitle = ev.title.length > 20 ? ev.title.slice(0, 19) + "\u2026" : ev.title;
         headSvg.append("text").attr("x", px).attr("y", 41).attr("font-size", 11).style("fill", soft)
