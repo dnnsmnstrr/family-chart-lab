@@ -96,11 +96,9 @@ Lab.view({
       const scopeTags = tagsOf(rows);
       const hist = events.filter((ev) => match(ev, scopeTags) && (ev.end ?? ev.year) >= minY && ev.year <= maxY).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
 
+      el.style.overflowX = "hidden";
       const topBar = countryPicker(treeTags);
-      topBar.style.position = "sticky";
-      topBar.style.left = "0";
-      topBar.style.width = width + "px";
-      topBar.append(make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll sideways · click a dot or hover a bar` }));
+      topBar.append(make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll to move through time · click an event or hover a bar` }));
       el.append(topBar);
 
       const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
@@ -119,28 +117,27 @@ Lab.view({
       const x = d3.scaleLinear([minY, maxY], [left, chartW - rightPad]);
       const ticks = x.ticks(Math.max(6, Math.floor((chartW - left - rightPad) / 80)));
 
-      /* Sticky top header SVG: year ticks, event dots, and major labels stay visible when scrolling down */
-      const headSvg = d3.select(el).append("svg")
+      /* Sticky top header: clipped viewport with GPU-panned SVG inside */
+      const headWrap = make("div", { style: "position:sticky;top:0;z-index:4;overflow:hidden;width:100%;background:var(--bg);border-bottom:1px solid var(--grid)" });
+      el.append(headWrap);
+      const headSvg = d3.select(headWrap).append("svg")
         .attr("width", chartW).attr("height", HEAD)
-        .style("display", "block")
-        .style("position", "sticky").style("top", "0").style("z-index", "4")
-        .style("background", "var(--bg)")
-        .style("border-bottom", "1px solid var(--grid)");
+        .style("display", "block").style("will-change", "transform");
 
       headSvg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 16).attr("y2", HEAD).attr("stroke", grid);
       headSvg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 12).attr("text-anchor", "middle").attr("font-size", 12).style("fill", soft).text((d) => d);
 
-      /* Sticky detail card appears right below the sticky header when an event dot is clicked */
+      /* Sticky detail card appears right below the sticky header when an event is clicked */
       const detail = make("div", {
         hidden: true,
-        style: `position:sticky;top:${HEAD + 6}px;left:16px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
+        style: `position:sticky;top:${HEAD + 6}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
       });
       el.append(detail);
 
-      /* Main scrolling body: sticky left generation labels + vertical event bands + lifelines */
-      const bodyWrap = make("div", { style: `position:relative;width:${chartW}px;height:${bodyH}px` });
+      /* Main body: clipped horizontal viewport + fixed left generation rail + GPU-panned lifelines SVG */
+      const bodyWrap = make("div", { style: `position:relative;overflow:hidden;width:100%;height:${bodyH}px` });
       if (byGen && heads.length) {
-        const rail = make("div", { style: `position:sticky;left:0;top:0;width:${left - 4}px;height:0;overflow:visible;pointer-events:none;z-index:2` });
+        const rail = make("div", { style: `position:absolute;left:0;top:0;width:${left - 4}px;height:100%;pointer-events:none;z-index:2` });
         for (const [n, gy] of heads) {
           const label = ["", "Parents", "Grandparents", "Great-grandp."][n] ?? `${n} gen.`;
           if (!label) continue;
@@ -152,7 +149,7 @@ Lab.view({
         bodyWrap.append(rail);
       }
       el.append(bodyWrap);
-      const svg = d3.select(bodyWrap).append("svg").attr("width", chartW).attr("height", bodyH).style("display", "block");
+      const svg = d3.select(bodyWrap).append("svg").attr("width", chartW).attr("height", bodyH).style("display", "block").style("will-change", "transform");
       svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", bodyH - 20).attr("stroke", grid);
 
       /* World-history vertical spans and lines behind the lifelines */
@@ -299,32 +296,14 @@ Lab.view({
       svg.append("text").attr("x", 16).attr("y", bodyH - 5).attr("font-size", 12).style("fill", soft)
         .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
 
-      /* Follow the diagonal of lifelines in both scroll directions:
-         - horizontal scroll keeps people alive at the focal year vertically centered (bottom at left edge, top at right edge)
-         - vertical scroll keeps people in the vertical center horizontally centered (right at top edge, left at bottom edge) */
-      let lastLeft = el.scrollLeft, lastTop = el.scrollTop, raf = 0, mode = "", skipUntil = 0;
-      const syncVertical = () => {
-        const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+      /* Single-axis diagonal scroll: vertical scroll drives horizontal pan via GPU transform (zero jitter).
+         Horizontal trackpad swipes are redirected into vertical scroll so both gestures feel natural. */
+      let raf = 0;
+      const panFromScroll = () => {
+        raf = 0;
+        const maxPan = Math.max(0, chartW - el.clientWidth);
+        if (!maxPan) { headSvg.style("transform", ""); svg.style("transform", ""); return; }
         const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
-        if (!maxTop) return;
-        const t = maxLeft > 0 ? Math.max(0, Math.min(1, el.scrollLeft / maxLeft)) : 1;
-        const focalYear = minY + t * (maxY - minY);
-        let active = rows.filter((p) => p.born <= focalYear && until(p) >= focalYear);
-        if (!active.length) {
-          active = [...rows].sort((a, b) => Math.abs((a.born + until(a)) / 2 - focalYear) - Math.abs((b.born + until(b)) / 2 - focalYear)).slice(0, 3);
-        }
-        const midY = d3.median(active, (p) => at.get(p));
-        let targetTop = midY == null ? (1 - t) * maxTop : Math.max(0, Math.min(maxTop, bodyWrap.offsetTop + midY - (el.clientHeight + HEAD) / 2));
-        if (t < 0.12) { const w = t / 0.12; targetTop = maxTop * (1 - w) + targetTop * w; }
-        else if (t > 0.88) { const w = (1 - t) / 0.12; targetTop = targetTop * w; }
-        skipUntil = performance.now() + 50;
-        el.scrollTop = targetTop;
-        lastTop = el.scrollTop;
-      };
-      const syncHorizontal = () => {
-        const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
-        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
-        if (!maxLeft) return;
         const u = maxTop > 0 ? Math.max(0, Math.min(1, el.scrollTop / maxTop)) : 0;
         const visMid = el.scrollTop - bodyWrap.offsetTop + (el.clientHeight + HEAD) / 2;
         const band = Math.max(40, (el.clientHeight - HEAD) * 0.35);
@@ -333,41 +312,29 @@ Lab.view({
           visible = [...rows].sort((a, b) => Math.abs(at.get(a) - visMid) - Math.abs(at.get(b) - visMid)).slice(0, 5);
         }
         const midYear = d3.median(visible, (p) => (p.born + until(p)) / 2);
-        let targetLeft = midYear == null ? (1 - u) * maxLeft : Math.max(0, Math.min(maxLeft, x(midYear) - el.clientWidth / 2));
-        if (u < 0.12) { const w = u / 0.12; targetLeft = maxLeft * (1 - w) + targetLeft * w; }
-        else if (u > 0.88) { const w = (1 - u) / 0.12; targetLeft = targetLeft * w; }
-        skipUntil = performance.now() + 50;
-        el.scrollLeft = targetLeft;
-        lastLeft = el.scrollLeft;
+        let pan = midYear == null ? (1 - u) * maxPan : Math.max(0, Math.min(maxPan, x(midYear) - el.clientWidth / 2));
+        if (u < 0.12) { const w = u / 0.12; pan = maxPan * (1 - w) + pan * w; }
+        else if (u > 0.88) { const w = (1 - u) / 0.12; pan = pan * w; }
+        const tr = `translate3d(${-Math.round(pan)}px,0,0)`;
+        headSvg.style("transform", tr);
+        svg.style("transform", tr);
       };
-      const runSync = () => {
-        raf = 0;
-        if (mode === "h") syncVertical();
-        else if (mode === "v") syncHorizontal();
-      };
-      const onScroll = () => {
-        const dx = Math.abs(el.scrollLeft - lastLeft), dy = Math.abs(el.scrollTop - lastTop);
-        lastLeft = el.scrollLeft;
-        lastTop = el.scrollTop;
-        if (performance.now() < skipUntil) return;
-        if (dx >= dy && dx >= 1) mode = "h";
-        else if (dy > dx && dy >= 1) mode = "v";
-        else return;
-        if (!raf) raf = requestAnimationFrame(runSync);
+      const onScroll = () => { if (!raf) raf = requestAnimationFrame(panFromScroll); };
+      const onWheel = (e) => {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0) {
+          e.preventDefault();
+          el.scrollTop -= e.deltaX;
+        }
       };
       el.addEventListener("scroll", onScroll, { passive: true });
-
-      /* Start scrolled toward the focused person's era so modern lifelines are immediately visible */
-      if (chartW > width && focus.born) {
-        const target = Math.max(0, x(focus.born) - width * 0.45);
-        requestAnimationFrame(() => {
-          skipUntil = performance.now() + 80;
-          el.scrollLeft = target;
-          lastLeft = el.scrollLeft;
-          syncVertical();
-        });
-      }
-      return () => { el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+      el.addEventListener("wheel", onWheel, { passive: false });
+      requestAnimationFrame(() => { el.scrollTop = 0; panFromScroll(); });
+      return () => {
+        el.style.overflowX = "";
+        el.removeEventListener("scroll", onScroll);
+        el.removeEventListener("wheel", onWheel);
+        cancelAnimationFrame(raf);
+      };
     }
 
     /* ---- View 2: Single person "In their lifetime" ---- */
