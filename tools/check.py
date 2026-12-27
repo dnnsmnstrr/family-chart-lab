@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = [
     r"(index\.html|config\.js|gedcom\.js|lab\.js|map-data\.js|README\.md|AGENTS\.md|CONTRIBUTING\.md|LICENSE|HOW-TO-ADD-A-CHART\.md|\.gitignore)",
     r"views/[a-z][a-z0-9-]*\.js", r"tools/(check|make_sample|make_weather)\.py", r"tools/make_card\.cjs", r"icons/(favicon\.svg|apple-touch-icon\.png|card\.png)", r"map/make_map\.py",
-    r"lib/(d3\.min\.js|d3-LICENSE\.txt|kindred-LICENSE\.txt|storigin-LICENSE\.txt)", r"climate/seasons\.js", r"fonts/schibsted-grotesk-[a-z-]+\.woff2", r"fonts/schibsted-grotesk-LICENSE\.txt",
+    r"lib/(d3\.min\.js|d3-LICENSE\.txt|kindred-LICENSE\.txt|storigin-LICENSE\.txt|tracery-LICENSE\.txt)", r"climate/seasons\.js", r"history/events\.js", r"fonts/schibsted-grotesk-[a-z-]+\.woff2", r"fonts/schibsted-grotesk-LICENSE\.txt",
     r"sample/(family\.ged|notes\.json)", r"sample/pages/(small/)?page-\d\d\.svg", r"docs/lab-(light|dark)\.png",
     r"\.github/(workflows/pages\.yml|FUNDING\.yml|pull_request_template\.md|ISSUE_TEMPLATE/[a-z0-9-]+\.yml)",
 ]

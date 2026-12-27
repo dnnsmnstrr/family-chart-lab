@@ -20,6 +20,7 @@ Lab.view({
         ["Family Folio", "https://family-folio-83e74.heshiebee.chatgpt.site/?view=tree", "The idea for brothers and sisters inside the fan chart."],
         ["Samuel Spike's family tree video", "https://x.com/samspike_/status/2135941034236621101", "One set of dots that travels between the views. The idea for Moving dots."],
         ["Family History Starter", "https://github.com/IsaacGemal/family-history-starter", "A blank kit for researching a family, with a plan and a place to track sources. The idea for Research by branch."],
+        ["Tracery Genealogy Toolkit", "https://github.com/Tracery-Genealogy/genealogy-toolkit", "A plain-text genealogy vault and static site for AI-assisted research. The ideas for World history, Lifespans and Given names, and the curated world-history events."],
       ]],
       ["Other tools that open a GEDCOM file", [
         ["Life Threads", "https://anttiluode.github.io/LifeThreads/", "The family in 3D, by Antti Luode. Every life is a thread and height is time."],

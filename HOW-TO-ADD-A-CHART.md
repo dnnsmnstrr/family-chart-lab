@@ -54,6 +54,7 @@ Lab.view({
 | `headline(events)` | a few words for an event, such as "Joris Halvorsen marries Femke Brinkhus" |
 | `notes` | the research notes, or null for an opened file: `{ updated, searched, leads, ends }`, with people as ids for `tree.get` |
 | `climate()` | the seasons in Europe from 1500 to 2002. Null while they load, and the chart is then drawn again. `at(event)` gives `{ season, year, cell, off, mean }` or null: `off` is how many °C the season differed from the average of the 20th century, `mean` that average. `climate("quiet")` shows no message while loading |
+| `history()` | curated world-history and record-keeping events from `history/events.js`. Null while they load, and the chart is then drawn again. Each item has `{ year, end?, title, note?, lane, places, source?, weight }`. `history("quiet")` shows no message while loading |
 | `weather` | measured weather on days of birth by person id, or null: `{ station, km, min, max, rain, snow }`. Made by `tools/make_weather.py` |
 | `legend([[colour, text], ...])` | replaces the colour key above the chart; `[]` hides it |
 | `empty(text)` | a sentence when there is nothing to draw |

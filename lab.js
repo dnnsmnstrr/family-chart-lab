@@ -90,6 +90,15 @@
     };
   }
 
+  /* ---------- world history ---------- */
+  let world = null, worldAsked = null;
+  function history(quiet, ctx) {
+    if (world) return world;
+    if (worldAsked !== "failed") worldAsked ||= load("history/events.js").then(() => { world = window.WORLD_HISTORY; draw(); }, () => { worldAsked = "failed"; if (!quiet) draw(); });
+    if (!quiet) ctx.empty(worldAsked === "failed" ? "The world history data could not be loaded. Check the connection and reload." : "Loading world history.");
+    return null;
+  }
+
   /* ---------- while the reader waits ---------- */
   const later = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
   // until the browser has shown the page as it is now. A hidden tab never does, so there is a limit
@@ -128,6 +137,7 @@
       // what is known about soldiers in the world wars, beyond the events in the tree
       wars: tree === home ? wars : null,
       climate(quiet) { return climate(quiet === "quiet", ctx); },
+      history(quiet) { return history(quiet === "quiet", ctx); },
       redraw: draw,
       /* lets a d3 simulation find its places, then calls done. A long one shows how far it is and leaves the page usable */
       settle(sim, ticks, done) {
@@ -451,6 +461,13 @@
     $("nav").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   $("pick").onchange = () => { location.hash = $("pick").value; };
+  const setNav = (collapsed) => {
+    document.body.classList.toggle("nav-collapsed", collapsed);
+    const b = $("toggle-nav");
+    if (b) { b.ariaExpanded = String(!collapsed); b.title = collapsed ? "Show sidebar" : "Hide sidebar"; }
+  };
+  setNav(!!store.get("navCollapsed", false));
+  if ($("toggle-nav")) $("toggle-nav").onclick = () => { const c = !document.body.classList.contains("nav-collapsed"); setNav(c); store.set("navCollapsed", c); };
   function route() {
     const id = decodeURIComponent(location.hash.slice(1));
     if (id === "new") return openEditor(null);
