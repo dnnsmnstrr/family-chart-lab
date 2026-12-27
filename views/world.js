@@ -104,7 +104,7 @@ Lab.view({
       const detail = make("div", { hidden: true, style: "margin:0 16px 12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:960px" });
       el.append(detail);
 
-      const STEP = 19, HEAD = 78, left = byGen ? 128 : 16, rightPad = width > 700 ? 150 : 24;
+      const STEP = 19, HEAD = 92, left = byGen ? 128 : 16, rightPad = width > 700 ? 150 : 24;
       let y = HEAD;
       const at = new Map(), heads = [];
       rows.forEach((p, i) => {
@@ -179,8 +179,8 @@ Lab.view({
         detail.hidden = false;
       }
 
-      /* Interactive event markers & non-overlapping major labels along the top strip */
-      const pinY = (ev) => ({ politics: 34, migration: 44, records: 54, life: 64 }[ev.lane] ?? 48);
+      /* Interactive event markers on 4 topic tracks, with major labels on their own dedicated row above */
+      const pinY = (ev) => ({ politics: 46, migration: 56, records: 66, life: 76 }[ev.lane] ?? 60);
       const pins = svg.append("g").selectAll("circle").data(hist).join("circle")
         .attr("cx", (ev) => x(Math.max(minY, ev.year)))
         .attr("cy", pinY)
@@ -193,15 +193,16 @@ Lab.view({
         `${aliveFor(ev).length} alive in this view · click for list`,
       ]).on("click", (e, ev) => showEvent(ev));
 
-      /* Non-overlapping short labels for weight-3 events */
+      /* Non-overlapping short labels for weight-3 events on a dedicated row above the dots */
       let lastLabelX = -1e9;
       const major = hist.filter((ev) => ev.weight >= 3);
       for (const ev of major) {
         const px = x(Math.max(minY, ev.year));
-        if (px - lastLabelX < 88 || px > width - rightPad - 20) continue;
+        if (px - lastLabelX < 118 || px > width - rightPad - 30) continue;
         lastLabelX = px;
-        const shortTitle = ev.title.length > 22 ? ev.title.slice(0, 21) + "\u2026" : ev.title;
-        svg.append("text").attr("x", px + 6).attr("y", pinY(ev) + 4).attr("font-size", 11.5).style("fill", soft)
+        const shortTitle = ev.title.length > 18 ? ev.title.slice(0, 17) + "\u2026" : ev.title;
+        svg.append("text").attr("x", px).attr("y", 32).attr("font-size", 11.5).style("fill", soft)
+          .attr("paint-order", "stroke").attr("stroke", surface).attr("stroke-width", 3)
           .style("pointer-events", "none").text(shortTitle);
       }
 
