@@ -137,8 +137,22 @@ Lab.view({
       });
       el.append(detail);
 
-      /* Main scrolling body SVG: vertical event bands + lifelines */
-      const svg = d3.select(el).append("svg").attr("width", chartW).attr("height", bodyH).style("display", "block");
+      /* Main scrolling body: sticky left generation labels + vertical event bands + lifelines */
+      const bodyWrap = make("div", { style: `position:relative;width:${chartW}px;height:${bodyH}px` });
+      if (byGen && heads.length) {
+        const rail = make("div", { style: `position:sticky;left:0;top:0;width:${left - 4}px;height:0;overflow:visible;pointer-events:none;z-index:2` });
+        for (const [n, gy] of heads) {
+          const label = ["", "Parents", "Grandparents", "Great-grandp."][n] ?? `${n} gen.`;
+          if (!label) continue;
+          rail.append(make("span", {
+            textContent: label,
+            style: `position:absolute;left:12px;top:${gy}px;font-size:12px;line-height:15px;color:var(--soft);background:color-mix(in srgb,var(--bg) 88%,transparent);padding:0 6px 0 4px;border-radius:4px;white-space:nowrap`,
+          }));
+        }
+        bodyWrap.append(rail);
+      }
+      el.append(bodyWrap);
+      const svg = d3.select(bodyWrap).append("svg").attr("width", chartW).attr("height", bodyH).style("display", "block");
       svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", bodyH - 20).attr("stroke", grid);
 
       /* World-history vertical spans and lines behind the lifelines */
@@ -237,10 +251,6 @@ Lab.view({
           .attr("paint-order", "stroke").attr("stroke", surface).attr("stroke-width", 3)
           .style("pointer-events", "none").text(shortTitle);
       }
-
-      /* Generation headings */
-      svg.selectAll(".h").data(heads).join("text").attr("x", 16).attr("y", (h) => h[1] + 10).attr("font-size", 12).style("fill", soft)
-        .text(([n]) => ["", "Parents", "Grandparents", "Great-grandp."][n] ?? n + " gen.");
 
       /* Lifeline bars (compact height) */
       const defs = svg.append("defs");
