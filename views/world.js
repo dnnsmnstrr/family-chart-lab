@@ -97,35 +97,49 @@ Lab.view({
       const hist = events.filter((ev) => match(ev, scopeTags) && (ev.end ?? ev.year) >= minY && ev.year <= maxY).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
 
       const topBar = countryPicker(treeTags);
+      topBar.style.position = "sticky";
+      topBar.style.left = "0";
+      topBar.style.width = width + "px";
       topBar.append(make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll sideways · click a dot or hover a bar` }));
       el.append(topBar);
-
-      /* Compact detail box when a user clicks an event marker */
-      const detail = make("div", { hidden: true, style: "margin:0 16px 8px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:960px;font-size:13.5px" });
-      el.append(detail);
 
       const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
       const spanYears = Math.max(40, maxY - minY);
       const pxPerYear = Math.max(6.5, (width - left - rightPad) / spanYears);
       const chartW = Math.max(width, Math.round(left + spanYears * pxPerYear + rightPad));
 
-      let y = HEAD;
+      let y = 6;
       const at = new Map(), heads = [];
       rows.forEach((p, i) => {
         if (byGen && (!i || gens.get(rows[i - 1]) !== gens.get(p))) { if (i) y += 6; heads.push([gens.get(p), y]); }
         at.set(p, y);
         y += STEP;
       });
-      const height = y + 26;
-      const scroller = make("div", { style: "overflow-x:auto;overflow-y:hidden;width:100%" });
-      el.append(scroller);
-      const svg = d3.select(scroller).append("svg").attr("width", chartW).attr("height", height).style("display", "block");
+      const bodyH = y + 26;
       const x = d3.scaleLinear([minY, maxY], [left, chartW - rightPad]);
-
-      /* Grid & year ticks */
       const ticks = x.ticks(Math.max(6, Math.floor((chartW - left - rightPad) / 80)));
-      svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", HEAD - 6).attr("y2", height - 20).attr("stroke", grid);
-      svg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 12).attr("text-anchor", "middle").attr("font-size", 12).style("fill", soft).text((d) => d);
+
+      /* Sticky top header SVG: year ticks, event dots, and major labels stay visible when scrolling down */
+      const headSvg = d3.select(el).append("svg")
+        .attr("width", chartW).attr("height", HEAD)
+        .style("display", "block")
+        .style("position", "sticky").style("top", "0").style("z-index", "4")
+        .style("background", "var(--bg)")
+        .style("border-bottom", "1px solid var(--grid)");
+
+      headSvg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 16).attr("y2", HEAD).attr("stroke", grid);
+      headSvg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 12).attr("text-anchor", "middle").attr("font-size", 12).style("fill", soft).text((d) => d);
+
+      /* Sticky detail card appears right below the sticky header when an event dot is clicked */
+      const detail = make("div", {
+        hidden: true,
+        style: `position:sticky;top:${HEAD + 6}px;left:16px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
+      });
+      el.append(detail);
+
+      /* Main scrolling body SVG: vertical event bands + lifelines */
+      const svg = d3.select(el).append("svg").attr("width", chartW).attr("height", bodyH).style("display", "block");
+      svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", bodyH - 20).attr("stroke", grid);
 
       /* World-history vertical spans and lines behind the lifelines */
       const evBandG = svg.append("g");
@@ -134,10 +148,10 @@ Lab.view({
         const g = d3.select(this), c = LANES[ev.lane]?.[1] || soft;
         const x1 = x(Math.max(minY, ev.year)), x2 = x(Math.min(maxY, ev.end ?? ev.year));
         if (ev.end && x2 - x1 >= 2) {
-          g.append("rect").attr("x", x1).attr("width", Math.max(2, x2 - x1)).attr("y", HEAD - 6).attr("height", height - HEAD - 14)
+          g.append("rect").attr("x", x1).attr("width", Math.max(2, x2 - x1)).attr("y", 0).attr("height", bodyH - 20)
             .attr("fill", c).attr("fill-opacity", ev.weight >= 3 ? 0.13 : 0.08);
         }
-        g.append("line").attr("x1", x1).attr("x2", x1).attr("y1", HEAD - 6).attr("y2", height - 20)
+        g.append("line").attr("x1", x1).attr("x2", x1).attr("y1", 0).attr("y2", bodyH - 20)
           .attr("stroke", c).attr("stroke-opacity", ev.weight >= 3 ? 0.38 : 0.22).attr("stroke-dasharray", ev.end ? null : "3 3");
       });
 
@@ -185,8 +199,8 @@ Lab.view({
         detail.hidden = false;
       }
 
-      /* Compact single-row event markers with non-overlapping major labels right below */
-      const pins = svg.append("g").selectAll("circle").data(hist).join("circle")
+      /* Compact single-row event markers with non-overlapping major labels right below (inside sticky headSvg) */
+      const pins = headSvg.append("g").selectAll("circle").data(hist).join("circle")
         .attr("cx", (ev) => x(Math.max(minY, ev.year)))
         .attr("cy", 25)
         .attr("r", (ev) => (ev.weight >= 3 ? 4.5 : 3.2))
@@ -204,7 +218,7 @@ Lab.view({
         if (px - lastLabelX < 105 || px > chartW - rightPad - 20) continue;
         lastLabelX = px;
         const shortTitle = ev.title.length > 20 ? ev.title.slice(0, 19) + "\u2026" : ev.title;
-        svg.append("text").attr("x", px).attr("y", 41).attr("font-size", 11).style("fill", soft)
+        headSvg.append("text").attr("x", px).attr("y", 41).attr("font-size", 11).style("fill", soft)
           .attr("paint-order", "stroke").attr("stroke", surface).attr("stroke-width", 3)
           .style("pointer-events", "none").text(shortTitle);
       }
@@ -257,13 +271,13 @@ Lab.view({
         return lines;
       }, (p) => p);
 
-      svg.append("text").attr("x", 16).attr("y", height - 5).attr("font-size", 12).style("fill", soft)
+      svg.append("text").attr("x", 16).attr("y", bodyH - 5).attr("font-size", 12).style("fill", soft)
         .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
 
       /* Start scrolled toward the focused person's era so modern lifelines are immediately visible */
       if (chartW > width && focus.born) {
         const target = Math.max(0, x(focus.born) - width * 0.45);
-        requestAnimationFrame(() => { scroller.scrollLeft = target; });
+        requestAnimationFrame(() => { el.scrollLeft = target; });
       }
       return;
     }
