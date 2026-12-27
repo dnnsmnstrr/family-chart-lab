@@ -112,7 +112,6 @@ Lab.view({
         make("label", { className: "f", style: "min-height:32px" }, make("span", { textContent: "Zoom" }), zoomSel),
         make("span", { style: "color:var(--soft);font-size:13px", textContent: `${hist.length} events · scroll to move through time · click an event or hover a bar` }),
       );
-      el.append(topBar);
 
       const STEP = 15, HEAD = 52, left = byGen ? 112 : 16, rightPad = 140;
       const spanYears = Math.max(40, maxY - minY);
@@ -131,8 +130,9 @@ Lab.view({
       const x = d3.scaleLinear([minY, maxY], [left, chartW - rightPad]);
       const ticks = x.ticks(Math.max(6, Math.floor((chartW - left - rightPad) / 80)));
 
-      /* Sticky top header: clipped viewport with GPU-panned SVG inside */
+      /* Sticky top header: Country + Zoom controls plus GPU-panned year/event strip stay visible when scrolling down */
       const headWrap = make("div", { style: "position:sticky;top:0;z-index:4;overflow:hidden;width:100%;background:var(--bg);border-bottom:1px solid var(--grid)" });
+      headWrap.append(topBar);
       el.append(headWrap);
       const headSvg = d3.select(headWrap).append("svg")
         .attr("width", chartW).attr("height", HEAD)
@@ -144,7 +144,7 @@ Lab.view({
       /* Sticky detail card appears right below the sticky header when an event is clicked */
       const detail = make("div", {
         hidden: true,
-        style: `position:sticky;top:${HEAD + 6}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
+        style: `position:sticky;top:${HEAD + 44}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
       });
       el.append(detail);
 
