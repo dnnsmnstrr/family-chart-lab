@@ -199,18 +199,33 @@ Lab.view({
         detail.hidden = false;
       }
 
-      /* Compact single-row event markers with non-overlapping major labels right below (inside sticky headSvg) */
-      const pins = headSvg.append("g").selectAll("circle").data(hist).join("circle")
+      /* Compact event strip inside sticky headSvg: multi-year spans as pill bars (longest behind), single-year events as dots */
+      const spanEvs = hist
+        .filter((ev) => ev.end && x(Math.min(maxY, ev.end)) - x(Math.max(minY, ev.year)) >= 6)
+        .sort((a, b) => (b.end - b.year) - (a.end - a.year));
+      const pointEvs = hist.filter((ev) => !spanEvs.includes(ev));
+      const evTip = (ev) => [
+        `${ev.title} (${ev.end ? `${ev.year}\u2013${ev.end}` : ev.year})`,
+        ev.note || "",
+        `${aliveFor(ev).length} alive in this view · click for list`,
+      ];
+
+      const spanBars = headSvg.append("g").selectAll("rect").data(spanEvs).join("rect")
+        .attr("x", (ev) => x(Math.max(minY, ev.year)))
+        .attr("width", (ev) => Math.max(6, x(Math.min(maxY, ev.end)) - x(Math.max(minY, ev.year))))
+        .attr("y", 21).attr("height", 8).attr("rx", 4)
+        .attr("fill", (ev) => LANES[ev.lane]?.[1] || soft)
+        .attr("fill-opacity", 0.85)
+        .attr("stroke", surface).attr("stroke-width", 1);
+      hover(spanBars, evTip).on("click", (e, ev) => showEvent(ev));
+
+      const pins = headSvg.append("g").selectAll("circle").data(pointEvs).join("circle")
         .attr("cx", (ev) => x(Math.max(minY, ev.year)))
         .attr("cy", 25)
         .attr("r", (ev) => (ev.weight >= 3 ? 4.5 : 3.2))
         .attr("fill", (ev) => LANES[ev.lane]?.[1] || soft)
         .attr("stroke", surface).attr("stroke-width", 1.2);
-      hover(pins, (ev) => [
-        `${ev.title} (${ev.end ? `${ev.year}\u2013${ev.end}` : ev.year})`,
-        ev.note || "",
-        `${aliveFor(ev).length} alive in this view · click for list`,
-      ]).on("click", (e, ev) => showEvent(ev));
+      hover(pins, evTip).on("click", (e, ev) => showEvent(ev));
 
       let lastLabelX = -1e9;
       for (const ev of hist.filter((e) => e.weight >= 3)) {
