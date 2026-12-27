@@ -299,19 +299,25 @@ Lab.view({
       svg.append("text").attr("x", 16).attr("y", bodyH - 5).attr("font-size", 12).style("fill", soft)
         .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
 
-      /* Follow the diagonal of lifelines: when scrolling sideways, keep people alive at the center year vertically centered */
+      /* Follow the diagonal of lifelines: keep people alive at the focal year vertically centered,
+         easing smoothly to the bottom at the far-left edge and to the top at the far-right edge */
       let lastLeft = el.scrollLeft, raf = 0;
       const syncVertical = () => {
         raf = 0;
-        const centerYear = x.invert(el.scrollLeft + el.clientWidth / 2);
-        let active = rows.filter((p) => p.born <= centerYear && until(p) >= centerYear);
+        const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+        if (!maxTop) return;
+        const t = maxLeft > 0 ? Math.max(0, Math.min(1, el.scrollLeft / maxLeft)) : 1;
+        const focalYear = minY + t * (maxY - minY);
+        let active = rows.filter((p) => p.born <= focalYear && until(p) >= focalYear);
         if (!active.length) {
-          active = [...rows].sort((a, b) => Math.abs((a.born + until(a)) / 2 - centerYear) - Math.abs((b.born + until(b)) / 2 - centerYear)).slice(0, 3);
+          active = [...rows].sort((a, b) => Math.abs((a.born + until(a)) / 2 - focalYear) - Math.abs((b.born + until(b)) / 2 - focalYear)).slice(0, 3);
         }
         const midY = d3.median(active, (p) => at.get(p));
-        if (midY == null) return;
-        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
-        el.scrollTop = Math.max(0, Math.min(maxTop, bodyWrap.offsetTop + midY - (el.clientHeight + HEAD) / 2));
+        let targetTop = midY == null ? (1 - t) * maxTop : Math.max(0, Math.min(maxTop, bodyWrap.offsetTop + midY - (el.clientHeight + HEAD) / 2));
+        if (t < 0.12) { const w = t / 0.12; targetTop = maxTop * (1 - w) + targetTop * w; }
+        else if (t > 0.88) { const w = (1 - t) / 0.12; targetTop = targetTop * w; }
+        el.scrollTop = targetTop;
       };
       const onScroll = () => {
         if (Math.abs(el.scrollLeft - lastLeft) < 1) return;
