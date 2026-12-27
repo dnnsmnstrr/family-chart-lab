@@ -461,6 +461,13 @@
     $("nav").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   $("pick").onchange = () => { location.hash = $("pick").value; };
+  const setNav = (collapsed) => {
+    document.body.classList.toggle("nav-collapsed", collapsed);
+    const b = $("toggle-nav");
+    if (b) { b.ariaExpanded = String(!collapsed); b.title = collapsed ? "Show sidebar" : "Hide sidebar"; }
+  };
+  setNav(!!store.get("navCollapsed", false));
+  if ($("toggle-nav")) $("toggle-nav").onclick = () => { const c = !document.body.classList.contains("nav-collapsed"); setNav(c); store.set("navCollapsed", c); };
   function route() {
     const id = decodeURIComponent(location.hash.slice(1));
     if (id === "new") return openEditor(null);
