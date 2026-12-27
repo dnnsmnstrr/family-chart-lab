@@ -145,12 +145,12 @@ Lab.view({
       headSvg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 16).attr("y2", HEAD).attr("stroke", grid);
       headSvg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 12).attr("text-anchor", "middle").attr("font-size", 12).style("fill", soft).text((d) => d);
 
-      /* Sticky detail card appears right below the sticky header when an event is clicked */
+      /* Detail card docked inside headWrap so it can never be clipped by scrolling */
       const detail = make("div", {
         hidden: true,
-        style: `position:sticky;top:${HEAD + 72}px;z-index:3;margin:6px 16px 4px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px;box-shadow:0 6px 20px #0002`,
+        style: `margin:6px 16px 8px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:${Math.min(920, width - 32)}px;font-size:13.5px`,
       });
-      el.append(detail);
+      headWrap.append(detail);
 
       /* Main body: clipped horizontal viewport + fixed left generation rail + GPU-panned lifelines SVG */
       const bodyWrap = make("div", { style: `position:relative;overflow:hidden;width:100%;height:${bodyH}px` });
@@ -213,16 +213,15 @@ Lab.view({
             closeBtn,
           ),
           ev.note ? make("p", { textContent: ev.note, style: "color:var(--soft);font-size:14px;margin-top:4px" }) : "",
-          make("div", { style: "margin-top:8px;font-size:14px;line-height:1.6" },
+          make("div", { style: "margin-top:6px;font-size:13.5px;line-height:1.55;max-height:4.7em;overflow-y:auto" },
             make("strong", { textContent: `Alive then (${who.length}): ` }),
-            ...(who.length ? who.slice(0, 40).flatMap((p, i) => [
+            ...(who.length ? who.flatMap((p, i) => [
               i ? ", " : "",
               make("span", { style: "white-space:nowrap" },
                 make("button", { className: "link", textContent: p.short, onclick: () => select(p) }),
                 make("small", { style: "color:var(--soft)", textContent: ev.year < p.born ? " (born during)" : ` (age ${ev.year - p.born})` }),
               ),
             ]) : [make("span", { style: "color:var(--soft)", textContent: "no one in this selection" })]),
-            who.length > 40 ? make("small", { style: "color:var(--soft)", textContent: ` and ${who.length - 40} more` }) : "",
           ),
         );
         detail.hidden = false;
