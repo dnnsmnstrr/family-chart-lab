@@ -1,0 +1,159 @@
+/* World history beside the family. The idea and the curated events in history/events.js come from
+   Tracery Genealogy Toolkit, https://github.com/Tracery-Genealogy/genealogy-toolkit (MIT License: lib/tracery-LICENSE.txt). */
+Lab.view({
+  id: "world",
+  name: "World history",
+  about: "Historical events and record-keeping milestones beside one person's life, or interleaved with the whole family.",
+  icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18",
+  contents: (options) => options.view === "family",
+  options: {
+    view: { label: "View", choices: { life: "In their lifetime", family: "Whole family" }, value: "life" },
+    lane: { label: "Topic", choices: { all: "All topics", politics: "Politics & wars", migration: "Migration", records: "Records", life: "Daily life" }, value: "all" },
+    places: { label: "Places", choices: { matched: "Their places", all: "All places" }, value: "matched" },
+  },
+  draw(ctx) {
+    const events = ctx.history();
+    if (!events) return;
+    const { d3, tree, focus, options, width, el, make, color, series, hover, legend, empty, select, contents, ink, soft, line, grid, surface, panel } = ctx;
+    const LANES = { politics: ["Politics & wars", series[0]], migration: ["Migration", series[1]], records: ["Records", series[2]], life: ["Daily life", series[3]] };
+    legend(Object.values(LANES).map(([label, c]) => [c, label]));
+
+    /* Match GEDCOM places to the tags in history/events.js via dynamic tag lookup and lat/lon bounds. */
+    const KNOWN = new Set(events.flatMap((e) => e.places || []));
+    const LOWER = new Map([...KNOWN].map((p) => [p.toLowerCase(), p]));
+    const BOXES = [
+      ["Europe", 35, 71, -11, 42],
+      ["Germany", 47.2, 55.1, 5.8, 15.1],
+      ["Scandinavia", 54.5, 71.2, 4.5, 31.5],
+      ["British Isles", 49.8, 60.9, -10.6, 1.8],
+      ["USA", 24.4, 49.4, -125, -66.9],
+      ["New England", 41.0, 47.5, -73.7, -66.9],
+    ];
+    function tagsOf(people) {
+      const tags = new Set(["World"]);
+      for (const p of people) {
+        if (p.living) continue;
+        for (const ev of p.events) {
+          const pl = ev.place;
+          if (!pl) continue;
+          if (pl.full) {
+            for (const part of pl.full.split(",").map((s) => s.trim())) {
+              if (KNOWN.has(part)) tags.add(part);
+              const hit = LOWER.get(part.toLowerCase());
+              if (hit) tags.add(hit);
+            }
+          }
+          if (pl.lat != null && pl.lon != null) {
+            for (const [tag, s, n, w, e] of BOXES) {
+              if (pl.lat >= s && pl.lat <= n && pl.lon >= w && pl.lon <= e) tags.add(tag);
+            }
+          }
+        }
+      }
+      return tags;
+    }
+    const match = (ev, tags) => (options.lane === "all" || ev.lane === options.lane) && (options.places === "all" || (ev.places || []).some((p) => tags.has(p)));
+
+    if (options.view === "life") {
+      if (focus.living) return empty(`${focus.name} is marked as living. Choose an earlier ancestor to see what world events fell within their lifetime.`);
+      if (!focus.born || !focus.died) return empty(`${focus.name} needs both a birth year and a death year to draw a lifetime bar. Switch to "Whole family" above to browse world history beside the tree.`);
+      const by = focus.born, dy = focus.died, span = Math.max(1, dy - by);
+      const tags = tagsOf([focus]);
+      const matched = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= by && ev.year <= dy).sort((a, b) => a.year - b.year || (b.weight || 1) - (a.weight || 1));
+      const wrap = make("div", { className: "nums" });
+      el.append(wrap);
+      const placeList = [...tags].filter((t) => !["World", "Europe", "Scandinavia", "British Isles", "New England"].includes(t));
+      wrap.append(
+        make("h3", {}, make("button", { className: "link", textContent: focus.name, onclick: () => select(focus) }), ` (${by}\u2013${dy})`),
+        make("p", { className: "say", textContent: `${matched.length} historical ${matched.length === 1 ? "milestone" : "milestones"} during their ${span}-year life${options.places === "matched" && placeList.length ? ` in ${placeList.join(", ")} and the wider world` : ""}.` }),
+      );
+      if (!matched.length) {
+        wrap.append(make("p", { className: "note", textContent: "No events match these filters. Try switching Places to \"All places\" or Topic to \"All topics\"." }));
+        return;
+      }
+
+      /* Proportional lifespan bar with ticks for world events and own life events */
+      const W = Math.max(260, Math.min(880, width - 32)), H = 84, pad = 28;
+      const x = d3.scaleLinear([by, dy], [pad, W - pad]);
+      const svg = d3.select(wrap).append("svg").attr("width", W).attr("height", H);
+      svg.append("rect").attr("x", pad).attr("y", 34).attr("width", W - 2 * pad).attr("height", 12).attr("rx", 6).attr("fill", panel).attr("stroke", line);
+      const ticks = x.ticks(Math.min(8, Math.max(3, Math.floor(W / 90))));
+      svg.append("g").selectAll("text").data(ticks).join("text").attr("x", x).attr("y", 68).attr("text-anchor", "middle").attr("font-size", 12.5).style("fill", soft).text((d) => d);
+      const marks = svg.append("g").selectAll("line").data(matched).join("line")
+        .attr("x1", (e) => x(Math.max(by, e.year))).attr("x2", (e) => x(Math.max(by, e.year)))
+        .attr("y1", 18).attr("y2", 52).attr("stroke", (e) => LANES[e.lane]?.[1] || ink).attr("stroke-width", (e) => (e.weight >= 3 ? 3 : 2)).attr("stroke-linecap", "round");
+      hover(marks, (e) => [e.title, e.end ? `${e.year}\u2013${e.end}` : String(e.year), e.year < by ? "Born during this event" : `Age ${e.year - by}`, e.note || ""]);
+
+      /* Chronological event list */
+      const ul = make("ul", { style: "margin-top:16px;max-width:880px" });
+      for (const e of matched) {
+        const yr = e.end ? `${e.year}\u2013${e.end}` : String(e.year);
+        const age = e.year < by ? "born during" : `age ${e.year - by}`;
+        const c = LANES[e.lane]?.[1] || soft;
+        const titleEl = e.source && /^https:\/\//.test(e.source)
+          ? make("a", { href: e.source, target: "_blank", rel: "noopener noreferrer", textContent: e.title, style: "color:inherit;font-weight:600;text-decoration-color:var(--line);text-underline-offset:3px" })
+          : make("b", { textContent: e.title });
+        ul.append(make("li", { style: "display:grid;grid-template-columns:86px 96px minmax(0,1fr);gap:2px 14px;padding:7px 0;border-top:1px solid var(--grid);align-items:baseline" },
+          make("span", { textContent: yr, style: "color:var(--soft);font-variant-numeric:tabular-nums" }),
+          make("span", { textContent: age, style: "color:var(--soft);font-size:13.5px" }),
+          make("div", {},
+            make("i", { style: `display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px;background:${c}` }),
+            titleEl,
+            e.note ? make("div", { textContent: e.note, style: "color:var(--soft);font-size:14px;margin-top:2px" }) : "",
+          ),
+        ));
+      }
+      wrap.append(ul);
+      wrap.append(make("p", { className: "note", textContent: options.places === "matched" && !placeList.length ? "No places are recorded on this person's events, so only global events are shown. Switch Places to \"All places\" to see everything." : "Events are matched to places recorded on this person's events, plus global milestones." }));
+      return;
+    }
+
+    /* Whole family timeline interleaved with world history */
+    const tags = tagsOf(tree.people);
+    const famEvents = tree.events().filter((e) => e.year && !e.person.living && (!e.other || !e.other.living));
+    if (!famEvents.length) return empty("No dated family events here yet.");
+    const [minY, maxY] = d3.extent(famEvents, (e) => e.year);
+    const hist = events.filter((ev) => match(ev, tags) && (ev.end ?? ev.year) >= minY - 10 && ev.year <= maxY + 10);
+    const rows = [
+      ...famEvents.map((e) => ({ kind: "fam", year: e.year, month: e.month || 0, day: e.day || 0, e })),
+      ...hist.map((h) => ({ kind: "hist", year: h.year, month: 0, day: 0, h })),
+    ].sort((a, b) => a.year - b.year || (a.kind === "hist" ? -1 : 1) - (b.kind === "hist" ? -1 : 1) || a.month - b.month || a.day - b.day);
+
+    const WHAT = { Birth: "Born", Baptism: "Baptised", Marriage: "Married", Death: "Died", Burial: "Buried", Home: "Lived here" };
+    const box = make("div", { className: "dated" },
+      make("p", { textContent: `${hist.length} historical ${hist.length === 1 ? "milestone" : "milestones"} beside ${famEvents.length.toLocaleString("en")} family events (${minY}\u2013${maxY}). Living people and undated events are left out.` }),
+    );
+    const parts = [];
+    for (const [decade, list] of d3.group(rows, (r) => Math.floor(r.year / 10) * 10)) {
+      const items = list.map((r) => {
+        if (r.kind === "hist") {
+          const h = r.h, c = LANES[h.lane]?.[1] || soft;
+          const titleEl = h.source && /^https:\/\//.test(h.source)
+            ? make("a", { href: h.source, target: "_blank", rel: "noopener noreferrer", textContent: h.title, style: "color:inherit;font-weight:600;text-decoration-color:var(--line);text-underline-offset:3px" })
+            : make("b", { textContent: h.title });
+          return make("li", { style: `background:var(--panel);border-radius:6px;padding:6px 10px;margin:3px -10px` },
+            make("time", { textContent: h.end ? `${h.year}\u2013${h.end}` : String(h.year) }),
+            make("span", {}, make("i", { style: `background:${c}` }), LANES[h.lane]?.[0] || h.lane),
+            make("span", {}, titleEl, h.note ? make("small", { textContent: " \u2014 " + h.note }) : ""),
+            make("span", { textContent: (h.places || []).slice(0, 3).join(", ") }),
+          );
+        }
+        const e = r.e;
+        return make("li", {},
+          make("time", { textContent: e.text || String(e.year) }),
+          make("span", {}, e.what || WHAT[e.type] || e.type, e.proof === "q" ? make("small", { textContent: " (probable)" }) : ""),
+          make("span", {}, make("i", { style: `background:${color(e.person)}` }), ...[e.person, e.other].filter(Boolean).flatMap((p, i) => [i ? " and " : "", make("button", { className: "link", textContent: p.name, onclick: () => select(p) })])),
+          make("span", { textContent: e.place?.name || "", title: e.place?.full || "" }),
+        );
+      });
+      parts.push({
+        label: decade + "s",
+        note: list.filter((r) => r.kind === "fam").length,
+        el: make("section", {}, make("h3", {}, decade + "s", make("small", { textContent: `${list.filter((r) => r.kind === "hist").length} world · ${list.filter((r) => r.kind === "fam").length} family` })), make("ul", {}, ...items)),
+      });
+    }
+    box.append(...parts.map((p) => p.el));
+    el.append(box);
+    contents(parts);
+  },
+});

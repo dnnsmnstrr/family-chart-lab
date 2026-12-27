@@ -58,6 +58,7 @@ real family data can't be published by accident. `tools/make_card.cjs` draws the
   counts, and brothers and sisters in the fan chart.
 - [Samuel Spike's family tree video](https://x.com/samspike_/status/2135941034236621101): the idea for "Moving dots".
 - [Family History Starter](https://github.com/IsaacGemal/family-history-starter): the idea for "Research by branch".
+- [Tracery Genealogy Toolkit](https://github.com/Tracery-Genealogy/genealogy-toolkit) (MIT): the ideas for "World history", "Lifespans" and "Given names", and the curated world-history events.
 
 ## Other tools worth a look
 
@@ -76,6 +77,7 @@ MIT, see [LICENSE](LICENSE). Work by others in this repository keeps its own lic
 - `climate/seasons.js` comes from Storigin, Apache License 2.0: `lib/storigin-LICENSE.txt`. The temperatures are from
   Luterbacher and others 2004 (Science 303) and Xoplaki and others 2005 (Geophysical Research Letters 32), in the
   climate archive of NOAA's National Centers for Environmental Information.
+- `history/events.js` comes from Tracery Genealogy Toolkit, MIT License: `lib/tracery-LICENSE.txt`.
 - D3 7, ISC License: `lib/d3-LICENSE.txt`.
 - The Schibsted Grotesk typeface, SIL Open Font License: `fonts/schibsted-grotesk-LICENSE.txt`.
 - The map is made from [Natural Earth](https://www.naturalearthdata.com), public domain.
