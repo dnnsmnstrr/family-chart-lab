@@ -25,13 +25,16 @@ Lab.view({
     const regions = [...KNOWN].filter((p) => REGIONS.has(p) && p !== "World").sort((a, b) => a.localeCompare(b));
     const placeFilter = options.country || "matched";
 
-    function countryPicker() {
+    function countryPicker(matchedTags) {
+      const inTree = countries.filter((c) => matchedTags.has(c));
+      const others = countries.filter((c) => !matchedTags.has(c));
       const sel = make("select", { ariaLabel: "Country or region" },
-        make("option", { value: "matched", textContent: "Matched to their places" }),
+        make("option", { value: "matched", textContent: "Matched to places in tree" }),
         make("option", { value: "all", textContent: "All countries & regions" }),
         make("option", { value: "World", textContent: "Global events only" }),
+        inTree.length ? make("optgroup", { label: "Countries in this tree" }, ...inTree.map((c) => make("option", { value: c, textContent: c }))) : "",
         make("optgroup", { label: "Regions" }, ...regions.map((r) => make("option", { value: r, textContent: r }))),
-        make("optgroup", { label: "Countries" }, ...countries.map((c) => make("option", { value: c, textContent: c }))),
+        make("optgroup", { label: inTree.length ? "Other countries" : "Countries" }, ...others.map((c) => make("option", { value: c, textContent: c }))),
       );
       sel.value = placeFilter;
       sel.onchange = () => setOption("country", sel.value);
@@ -39,14 +42,7 @@ Lab.view({
         make("label", { className: "f" }, make("span", { textContent: "Country / region" }), sel),
       );
     }
-    const BOXES = [
-      ["Europe", 35, 71, -11, 42],
-      ["Germany", 47.2, 55.1, 5.8, 15.1],
-      ["Scandinavia", 54.5, 71.2, 4.5, 31.5],
-      ["British Isles", 49.8, 60.9, -10.6, 1.8],
-      ["USA", 24.4, 49.4, -125, -66.9],
-      ["New England", 41.0, 47.5, -73.7, -66.9],
-    ];
+    const BOXES = window.WORLD_BOXES || [];
     function tagsOf(people) {
       const tags = new Set(["World"]);
       for (const p of people) {
@@ -79,10 +75,12 @@ Lab.view({
       return ps.includes(placeFilter) || ps.includes("World");
     };
 
+    const treeTags = tagsOf(tree.people);
+
     if (options.view === "life") {
       const wrap = make("div", { className: "nums" });
       el.append(wrap);
-      wrap.append(countryPicker());
+      wrap.append(countryPicker(treeTags));
       if (focus.living) {
         if (!focus.born) {
           wrap.append(make("p", { className: "say", textContent: `${focus.name} is marked as living with no birth year. Switch to "Whole family" or choose an earlier ancestor.` }));
@@ -149,7 +147,7 @@ Lab.view({
     }
 
     /* Whole family timeline interleaved with world history */
-    const tags = tagsOf(tree.people);
+    const tags = treeTags;
     const famEvents = tree.events().filter((e) => e.year && !e.person.living && (!e.other || !e.other.living));
     if (!famEvents.length) return empty("No dated family events here yet.");
     const [minY, maxY] = d3.extent(famEvents, (e) => e.year);
@@ -161,7 +159,7 @@ Lab.view({
 
     const WHAT = { Birth: "Born", Baptism: "Baptised", Marriage: "Married", Death: "Died", Burial: "Buried", Home: "Lived here" };
     const box = make("div", { className: "dated" },
-      countryPicker(),
+      countryPicker(treeTags),
       make("p", { textContent: `${hist.length} historical ${hist.length === 1 ? "milestone" : "milestones"} beside ${famEvents.length.toLocaleString("en")} family events (${minY}\u2013${maxY}). Living people and undated events are left out.` }),
     );
     const parts = [];
