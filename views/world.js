@@ -332,7 +332,7 @@ Lab.view({
           visible = [...rows].sort((a, b) => Math.abs(at.get(a) - visMid) - Math.abs(at.get(b) - visMid)).slice(0, 5);
         }
         const midYear = d3.median(visible, (p) => (p.born + until(p)) / 2);
-        let pan = midYear == null ? (1 - u) * maxPan : Math.max(0, Math.min(maxPan, x(midYear) - el.clientWidth / 2));
+        let pan = midYear == null ? (1 - u) * maxPan : Math.max(0, Math.min(maxPan, x(midYear) - el.clientWidth * 0.36));
         if (u < 0.12) { const w = u / 0.12; pan = maxPan * (1 - w) + pan * w; }
         else if (u > 0.88) { const w = (1 - u) / 0.12; pan = pan * w; }
         const tr = `translate3d(${-Math.round(pan)}px,0,0)`;
