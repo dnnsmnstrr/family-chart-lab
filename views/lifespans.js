@@ -71,7 +71,7 @@ Lab.view({
           const sorted = [...r.items].sort((a, b) => (b.age ?? -1) - (a.age ?? -1) || (a.born ?? 9999) - (b.born ?? 9999));
           detail.replaceChildren(...sorted.flatMap((d, i) => [
             i ? ", " : "",
-            make("span", {},
+            make("span", { style: "white-space:nowrap" },
               make("i", { style: `display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:${color(d.person)}` }),
               link(d.person),
               d.age != null ? make("small", { textContent: ` (${d.age}, ${d.person.years})` }) : make("small", { textContent: d.person.years ? ` (${d.person.years})` : "" }),
