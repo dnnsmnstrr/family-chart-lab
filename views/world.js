@@ -299,12 +299,33 @@ Lab.view({
       svg.append("text").attr("x", 16).attr("y", bodyH - 5).attr("font-size", 12).style("fill", soft)
         .text(`White dots are marriages. Fading bars have no known death year.${group.length > rows.length ? ` ${group.length - rows.length} without a birth year left out.` : ""}`);
 
+      /* Follow the diagonal of lifelines: when scrolling sideways, keep people alive at the center year vertically centered */
+      let lastLeft = el.scrollLeft, raf = 0;
+      const syncVertical = () => {
+        raf = 0;
+        const centerYear = x.invert(el.scrollLeft + el.clientWidth / 2);
+        let active = rows.filter((p) => p.born <= centerYear && until(p) >= centerYear);
+        if (!active.length) {
+          active = [...rows].sort((a, b) => Math.abs((a.born + until(a)) / 2 - centerYear) - Math.abs((b.born + until(b)) / 2 - centerYear)).slice(0, 3);
+        }
+        const midY = d3.median(active, (p) => at.get(p));
+        if (midY == null) return;
+        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+        el.scrollTop = Math.max(0, Math.min(maxTop, bodyWrap.offsetTop + midY - (el.clientHeight + HEAD) / 2));
+      };
+      const onScroll = () => {
+        if (Math.abs(el.scrollLeft - lastLeft) < 1) return;
+        lastLeft = el.scrollLeft;
+        if (!raf) raf = requestAnimationFrame(syncVertical);
+      };
+      el.addEventListener("scroll", onScroll, { passive: true });
+
       /* Start scrolled toward the focused person's era so modern lifelines are immediately visible */
       if (chartW > width && focus.born) {
         const target = Math.max(0, x(focus.born) - width * 0.45);
-        requestAnimationFrame(() => { el.scrollLeft = target; });
+        requestAnimationFrame(() => { el.scrollLeft = target; lastLeft = el.scrollLeft; syncVertical(); });
       }
-      return;
+      return () => { el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
     }
 
     /* ---- View 2: Single person "In their lifetime" ---- */
