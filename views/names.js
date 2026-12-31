@@ -85,8 +85,10 @@ Lab.view({
 
       if (links.length) {
         /* Clean bipartite SVG linking sibling group on left to matching ancestors on right */
-        const W = Math.max(360, Math.min(920, width - 32));
-        const leftX = 16, rightX = Math.max(220, W - 260), midL = Math.min(240, leftX + 210), midR = rightX - 14;
+        const W = Math.min(920, width - 32), small = W < 520;
+        const leftX = small ? 0 : 16, rightX = small ? W * 0.52 : W - 260, midL = small ? W * 0.36 : 226, midR = rightX - 14;
+        // on a phone a long name ends in dots; the full one is a tap away
+        const cut = (room) => function () { while (this.getComputedTextLength() > room && this.textContent.length > 3) this.textContent = this.textContent.slice(0, -2) + "\u2026"; };
         const rowH = 34, topPad = 24;
         const H = Math.max(sibRows.length, ancList.length) * rowH + topPad + 20;
         const svg = d3.select(wrap).append("svg").attr("width", W).attr("height", H);
@@ -95,7 +97,7 @@ Lab.view({
         const ancY = new Map(ancList.map((a, i) => [a.person.id, topPad + (i + 0.5) * ((H - topPad - 12) / Math.max(1, ancList.length))]));
 
         svg.append("text").attr("x", leftX).attr("y", 14).attr("font-size", 12.5).style("fill", soft).text(group.length > 1 ? "Focus & siblings" : "Focus");
-        svg.append("text").attr("x", rightX).attr("y", 14).attr("font-size", 12.5).style("fill", soft).text("Matching ancestors (nearest first)");
+        svg.append("text").attr("x", rightX).attr("y", 14).attr("font-size", 12.5).style("fill", soft).text(small ? "Matching ancestors" : "Matching ancestors (nearest first)");
 
         const pathGen = d3.linkHorizontal().x((d) => d[0]).y((d) => d[1]);
         const edge = svg.append("g").attr("fill", "none").selectAll("path").data(links).join("path")
@@ -108,12 +110,12 @@ Lab.view({
         const sNode = svg.append("g").selectAll("g").data(sibRows).join("g").attr("transform", (r) => `translate(${leftX},${sibY.get(r.person.id)})`);
         sNode.append("circle").attr("cx", midL - leftX).attr("r", 4.5).attr("fill", (r) => color(r.person)).attr("stroke", surface);
         sNode.append("text").attr("x", 0).attr("y", 4).attr("font-size", 13.5).attr("font-weight", (r) => (r.person === focus ? 650 : 400))
-          .text((r) => (r.person.given || r.person.name).slice(0, 28));
+          .text((r) => r.person.given || r.person.name).each(cut(midL - leftX - 12));
         hover(sNode, (r) => [r.person.name, r.person.years || "No dates", r.hits.length ? "Shared: " + r.hits.map((h) => `${h.tok.display} (${h.tok.pos})`).join(", ") : "No matching ancestor name"], (r) => r.person);
 
         const aNode = svg.append("g").selectAll("g").data(ancList).join("g").attr("transform", (a) => `translate(${rightX},${ancY.get(a.person.id)})`);
         aNode.append("circle").attr("cx", -14).attr("r", 4.5).attr("fill", (a) => color(a.person)).attr("stroke", surface);
-        aNode.append("text").attr("x", 0).attr("y", 4).attr("font-size", 13.5).text((a) => `${a.person.short} · ${[...a.names].join(", ")}`);
+        aNode.append("text").attr("x", 0).attr("y", 4).attr("font-size", 13.5).text((a) => (small ? a.person.short : `${a.person.short} · ${[...a.names].join(", ")}`)).each(cut(W - rightX));
         hover(aNode, (a) => [a.person.name, `${genLabel(a.gen)}${a.person.years ? `, ${a.person.years}` : ""}`, "Shared: " + [...a.names].join(", ")], (a) => a.person);
       }
 
